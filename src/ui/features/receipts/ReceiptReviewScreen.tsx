@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
 import type { Transaction } from '../../../contracts/services';
@@ -11,6 +11,7 @@ import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
 import { minorToInput, money, todayISO } from '../shared/format';
 import { notifyDataChanged } from '../shared/refresh';
+import { ActionRow, KeyboardScrollView } from '../../components';
 import { BottomSheet, Btn, Card, EmptyState, ErrorNotice, Field, Header, Page, SelectField, T } from '../shared/ui';
 import { DuplicateSheet } from '../transactions/DuplicateSheet';
 import { parseAmountInput } from '../transactions/amountInput';
@@ -45,8 +46,10 @@ export function ReceiptReviewScreen() {
       <Page>
         <Header title={t('receipts.review.title')} onBack={() => router.back()} />
         <EmptyState title={t('receipts.review.empty.title')} body={t('receipts.review.empty.body')}>
-          <Btn title={t('receipts.review.scan')} onPress={() => router.replace('/receipt/scan')} />
-          <Btn title={t('receipts.review.manual')} kind="secondary" onPress={() => router.replace('/transaction/new')} />
+          <ActionRow
+            primary={{ label: t('receipts.review.scan'), onPress: () => router.replace('/receipt/scan') }}
+            secondary={{ label: t('receipts.review.manual'), onPress: () => router.replace('/transaction/new') }}
+          />
         </EmptyState>
       </Page>
     );
@@ -120,13 +123,23 @@ export function ReceiptReviewScreen() {
   };
 
   return (
-    <Page>
+    <Page
+      safeBottom
+      footer={
+        <>
+          {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
+          <ActionRow
+            primary={{ label: t('receipts.save'), loading: busy, onPress: () => save(false) }}
+            secondary={{ label: t('receipts.discard'), onPress: discard }}
+          />
+        </>
+      }
+    >
       <Header
         title={t('receipts.review.title')} onBack={() => router.back()}
         right={session.imageUri ? <Btn title={t('receipts.review.photo')} kind="ghost" accessibilityLabel={t('receipts.review.photo.a11y')} onPress={() => setShowPhoto(true)} /> : undefined}
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 16 }}>
           {!session.fromOcr ? (
             <Card style={{ gap: 4 }} >
               <T v="bodyMedium">{t('receipts.review.manualNotice.title')}</T>
@@ -171,11 +184,7 @@ export function ReceiptReviewScreen() {
               )) : null}
             </View>
           ) : null}
-          {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
-          <Btn title={t('receipts.save')} busy={busy} onPress={() => save(false)} />
-          <Btn title={t('receipts.discard')} kind="secondary" onPress={discard} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScrollView>
       <DuplicateSheet similar={similar} base={base} busy={busy} onAddAnyway={() => save(true)} onCancel={() => setSimilar(null)} />
       <BottomSheet visible={showPhoto} title={t('receipts.photo.title')} onClose={() => setShowPhoto(false)}>
         {session.imageUri ? <Image accessibilityLabel={t('receipts.photo.image.a11y')} source={{ uri: session.imageUri }} resizeMode="contain" style={{ width: '100%', height: 420 }} /> : null}

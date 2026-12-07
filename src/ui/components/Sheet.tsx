@@ -1,9 +1,11 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../i18n/react';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { KeyboardAvoider, KeyboardScrollView, useKeyboardVisible } from './KeyboardAware';
+import { sheetBottomPadding } from './keyboard';
 import { palette } from './palette';
 
 export interface SheetProps {
@@ -17,11 +19,13 @@ export interface SheetProps {
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const keyboardVisible = useKeyboardVisible();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {/* The keyboard-avoiding container must live INSIDE the Modal: a Modal is its own window. */}
+      <KeyboardAvoider measureOffset={false} contentStyle={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('components.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(15,61,46,0.45)' }} />
-        <View style={{ backgroundColor: '#FFFFFF', borderTopStartRadius: 20, borderTopEndRadius: 20, maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
+        <View style={{ backgroundColor: '#FFFFFF', borderTopStartRadius: 20, borderTopEndRadius: 20, maxHeight: '75%', paddingBottom: sheetBottomPadding(insets.bottom, keyboardVisible, 12) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: 20, paddingEnd: 8, minHeight: 56 }}>
             <AppText variant="heading" accessibilityRole="header" style={{ flex: 1 }}>{title}</AppText>
             <Pressable
@@ -33,9 +37,9 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               <Icon name="close" size={18} color={palette.textMuted} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>{children}</ScrollView>
+          <KeyboardScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>{children}</KeyboardScrollView>
         </View>
-      </View>
+      </KeyboardAvoider>
     </Modal>
   );
 }

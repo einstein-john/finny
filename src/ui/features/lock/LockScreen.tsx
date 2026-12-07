@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, FinnyLogo, Icon, Screen } from '../../components';
+import { ActionRow, AppText, Button, FinnyLogo, Icon, Screen } from '../../components';
 import { SETTING_KEYS, useLockGate, useSecurity, useServices } from '../../providers';
 import { useBiometricAvailable } from './useBiometricAvailable';
 
@@ -40,8 +40,12 @@ export function LockScreen() {
       tone="dark"
       footer={
         <>
-          {biometricOn ? <Button variant="accent" label={t('security.lock.unlockBiometric')} leading={<Icon name="fingerprint" size={20} />} onPress={tryBiometric} /> : null}
-          <Button variant={biometricOn ? 'secondary' : 'accent'} label={t('security.lock.usePin')} onPress={() => router.push('/lock/enter-pin')} />
+          {biometricOn ? (
+            <ActionRow
+              primary={{ variant: 'accent', label: t('security.lock.unlockBiometric'), leading: <Icon name="fingerprint" size={20} />, onPress: tryBiometric }}
+              secondary={{ variant: 'secondary', label: t('security.lock.usePin'), onPress: () => router.push('/lock/enter-pin') }}
+            />
+          ) : <Button variant="accent" label={t('security.lock.usePin')} onPress={() => router.push('/lock/enter-pin')} />}
         </>
       }
     >

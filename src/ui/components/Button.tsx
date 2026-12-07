@@ -4,7 +4,8 @@ import { colors, radius } from '../theme';
 import { AppText } from './AppText';
 import { palette } from './palette';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'danger' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'danger' | 'dangerQuiet' | 'ghost';
+// 'dangerQuiet' = outlined destructive action (danger colour + clear label, but visually quieter than the filled 'danger').
 
 export interface ButtonProps {
   label: string;
@@ -20,7 +21,7 @@ export interface ButtonProps {
   testID?: string;
 }
 
-const heights: Record<ButtonVariant, number> = { primary: 54, accent: 54, danger: 54, secondary: 50, ghost: 44 };
+const heights: Record<ButtonVariant, number> = { primary: 54, accent: 54, danger: 54, dangerQuiet: 50, secondary: 50, ghost: 44 };
 
 export function Button({ label, onPress, variant = 'primary', disabled, loading, leading, accessibilityLabel, accessibilityHint, style, testID }: ButtonProps) {
   const inactive = !!disabled || !!loading;
@@ -28,9 +29,9 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
     variant === 'primary' ? colors.primary
     : variant === 'accent' ? palette.accent
     : variant === 'danger' ? colors.danger
-    : variant === 'secondary' ? '#FFFFFF'
+    : variant === 'secondary' || variant === 'dangerQuiet' ? '#FFFFFF'
     : 'transparent';
-  const fg: 'onDark' | 'ink' | 'primary' = variant === 'primary' || variant === 'danger' ? 'onDark' : variant === 'ghost' ? 'primary' : 'ink';
+  const fg: 'onDark' | 'ink' | 'primary' | 'danger' = variant === 'primary' || variant === 'danger' ? 'onDark' : variant === 'ghost' ? 'primary' : variant === 'dangerQuiet' ? 'danger' : 'ink';
   return (
     <Pressable
       testID={testID}
@@ -45,8 +46,8 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
           minHeight: heights[variant],
           borderRadius: radius.md,
           backgroundColor: bg,
-          borderWidth: variant === 'secondary' ? 1 : 0,
-          borderColor: palette.fieldBorder,
+          borderWidth: variant === 'secondary' || variant === 'dangerQuiet' ? 1 : 0,
+          borderColor: variant === 'dangerQuiet' ? colors.danger : palette.fieldBorder,
           paddingHorizontal: 16,
           alignItems: 'center',
           justifyContent: 'center',
@@ -55,9 +56,10 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
         style,
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%' }}>
         {loading ? <ActivityIndicator color={fg === 'onDark' ? '#FFFFFF' : colors.ink} /> : leading}
-        <AppText variant="button" tone={fg}>{label}</AppText>
+        {/* flexShrink + centre: long translations wrap inside the button instead of overflowing it. */}
+        <AppText variant="button" tone={fg} align="center" style={{ flexShrink: 1 }}>{label}</AppText>
       </View>
     </Pressable>
   );

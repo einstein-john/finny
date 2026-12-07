@@ -9,6 +9,7 @@ import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { hasFeature, track } from '../shared/deps';
 import { todayISO } from '../shared/format';
+import { ActionRow } from '../../components';
 import { Btn, EmptyState, Glyph, Header, Page, T } from '../shared/ui';
 import { getOcrEngine, startReceiptSession } from './session';
 
@@ -89,8 +90,11 @@ export function ReceiptScanScreen() {
           {permission && !permission.canAskAgain
             ? <Btn title={t('receipts.scan.openSettings')} onPress={() => { void Linking.openSettings(); }} />
             : <Btn title={t('receipts.scan.allowCamera')} onPress={() => { void requestPermission(); }} />}
-          <Btn title={t('receipts.scan.gallery')} kind="secondary" busy={busy} onPress={pick} />
-          <Btn title={t('receipts.scan.manual')} kind="secondary" onPress={manual} />
+          <ActionRow
+            balanced
+            primary={{ label: t('receipts.scan.gallery'), variant: 'secondary', loading: busy, onPress: pick }}
+            secondary={{ label: t('receipts.scan.manual'), variant: 'secondary', onPress: manual }}
+          />
           {notice ? <T v="small" style={{ textAlign: 'center' }}>{notice}</T> : null}
           {error ? <T accessibilityRole="alert" style={{ color: colors.danger, textAlign: 'center' }}>{error}</T> : null}
         </EmptyState>
@@ -132,7 +136,7 @@ function RoundButton({ label, glyph, onPress, selected }: { label: string; glyph
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!selected }} onPress={onPress}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: selected ? colors.primary : 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}
     >
       <Glyph color="#FFFFFF">{glyph}</Glyph>
     </Pressable>

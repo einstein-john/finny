@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Icon, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
+import { ActionRow, AppText, Button, Icon, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
 import { useServices } from '../../providers';
 import type { FlowKind } from '../../../contracts/services';
 import { colors } from '../../theme';
@@ -62,8 +62,9 @@ export function EditCategoryScreen() {
       scroll
       footer={
         <>
-          <Button label={editing ? t('save') : t('categories.form.saveNew')} onPress={save} />
-          {editing && !existing.isArchived ? <Button variant="secondary" label={t('categories.form.archive')} onPress={archive} /> : null}
+          {editing && !existing.isArchived ? (
+            <ActionRow primary={{ label: editing ? t('save') : t('categories.form.saveNew'), onPress: save }} secondary={{ label: t('categories.form.archive'), onPress: archive }} />
+          ) : <Button label={editing ? t('save') : t('categories.form.saveNew')} onPress={save} />}
         </>
       }
     >

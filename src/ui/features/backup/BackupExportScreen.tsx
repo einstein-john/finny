@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Button, Card, Divider, Row, Screen, Sheet, TextField } from '../../components';
+import { ActionRow, AppText, Button, Card, Divider, Row, Screen, Sheet, TextField } from '../../components';
 import { colors } from '../../theme';
 import { palette } from '../../components/palette';
 import { useT } from '../../../i18n/react';
@@ -104,12 +104,14 @@ export function BackupExportScreen() {
       <Sheet visible={pending !== null} title={t('backup.warn.title')} onClose={() => setPending(null)}>
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <AppText>{t('backup.warn.body')}</AppText>
-          <Button
-            label={t(pending === 'json_plain' ? 'backup.warn.confirmJson' : 'backup.warn.confirmCsv')}
-            variant="danger"
-            onPress={() => (pending === 'json_plain' ? exportPlain() : pending ? exportCsv(pending) : undefined)}
+          <ActionRow
+            primary={{ label: t('cancel'), onPress: () => setPending(null) }}
+            secondary={{
+              label: t(pending === 'json_plain' ? 'backup.warn.confirmJson' : 'backup.warn.confirmCsv'),
+              variant: 'dangerQuiet',
+              onPress: () => (pending === 'json_plain' ? exportPlain() : pending ? exportCsv(pending) : undefined),
+            }}
           />
-          <Button label={t('cancel')} variant="secondary" onPress={() => setPending(null)} />
         </View>
       </Sheet>
     </Screen>

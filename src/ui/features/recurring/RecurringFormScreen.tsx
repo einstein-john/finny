@@ -6,7 +6,7 @@ import type {
 } from '../../../contracts/services';
 import { enabledCurrencies } from '../../../domain/currency';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Row, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
+import { ActionRow, AppText, Button, Row, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
 import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
@@ -236,8 +236,12 @@ export function RecurringFormScreen() {
       navTitle={title} onBack={back} scroll
       footer={
         <>
-          <Button label={existing ? t('recurring.form.saveChanges') : t('recurring.form.save')} loading={busy} disabled={needsTwoAccounts} onPress={save} />
-          {existing ? <Button variant="secondary" label={t('recurring.form.delete')} onPress={remove} /> : null}
+          {existing ? (
+            <ActionRow
+              primary={{ label: t('recurring.form.saveChanges'), loading: busy, disabled: needsTwoAccounts, onPress: save }}
+              secondary={{ label: t('recurring.form.delete'), variant: 'dangerQuiet', onPress: remove }}
+            />
+          ) : <Button label={t('recurring.form.save')} loading={busy} disabled={needsTwoAccounts} onPress={save} />}
         </>
       }
     >

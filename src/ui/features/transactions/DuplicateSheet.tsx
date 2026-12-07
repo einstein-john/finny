@@ -5,7 +5,8 @@ import { useT } from '../../../i18n/react';
 import type { TranslateFn } from '../../../i18n';
 import type { BaseData } from '../shared/base';
 import { shortDate, signedMoney } from '../shared/format';
-import { BottomSheet, Btn, Card, T } from '../shared/ui';
+import { ActionRow } from '../../components';
+import { BottomSheet, Card, T } from '../shared/ui';
 
 /** Design: DuplicateConfirm. Names the existing transaction; "Add anyway" resubmits with confirmedNotDuplicate. */
 function titleOf(tx: Transaction, base: BaseData | undefined, t: TranslateFn): string {
@@ -46,8 +47,11 @@ export function DuplicateSheet({
             </View>
           </Card>
           <T v="small">{similar.kind === 'transfer' ? t('transactions.duplicate.sameTransfer') : t('transactions.duplicate.sameTx')}</T>
-          <Btn title={t('transactions.duplicate.addAnyway')} busy={busy} onPress={onAddAnyway} />
-          <Btn title={t('cancel')} kind="secondary" onPress={onCancel} />
+          {/* Safe choice (do not save) is the wider, filled action; saving a likely duplicate is the quieter one. */}
+          <ActionRow
+            primary={{ label: t('cancel'), onPress: onCancel }}
+            secondary={{ label: t('transactions.duplicate.addAnyway'), onPress: onAddAnyway, loading: busy }}
+          />
         </View>
       ) : null}
     </BottomSheet>

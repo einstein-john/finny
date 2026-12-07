@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ChatContext, ChatDecision, ToolCall } from '../../../contracts/chat';
 import type { Transaction } from '../../../contracts/services';
@@ -222,7 +222,7 @@ export function ChatScreen() {
   return (
     <Page>
       <Header title={t('chat.title')} large />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1 }}>
         {messages.length === 0 ? (
           <EmptyState title={t('chat.empty.title')} body={t('chat.empty.body')}>
             {EXAMPLE_PHRASES.slice(0, 4).map((p) => <Chip key={p} label={p} onPress={() => submit(p)} />)}
@@ -230,7 +230,7 @@ export function ChatScreen() {
         ) : (
           <FlatList
             ref={list} data={messages} keyExtractor={(m) => m.id}
-            contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             renderItem={({ item }) => (
               <Bubble
                 m={item} base={base} onSend={submit} onConfirm={confirm} onDiscard={(d) => { patch(d.id, { status: 'discarded' }); track('chat_draft_discarded'); }}
@@ -265,7 +265,7 @@ export function ChatScreen() {
             <Glyph color={colors.onPrimary}>{'➤'}</Glyph>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
       <DuplicateSheet
         similar={duplicate?.similar ?? null} base={base}
         onAddAnyway={() => { if (dupMsg && dupMsg.role === 'draft') confirm(dupMsg, true); }}

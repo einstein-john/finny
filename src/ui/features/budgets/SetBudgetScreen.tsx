@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
 import { colors } from '../../theme';
@@ -8,6 +8,7 @@ import { track, useServices } from '../shared/deps';
 import { enabledCurrencies } from '../../../domain/currency';
 import { minorToLocaleInput, monthStartOf, monthYearLabel, plainToLocaleInput, shiftMonths, todayISO, uiLocale } from '../shared/format';
 import { notifyDataChanged } from '../shared/refresh';
+import { ActionRow, KeyboardScrollView } from '../../components';
 import { Btn, ErrorNotice, Field, Header, Page, Segmented, SelectField, T } from '../shared/ui';
 import { AmountConfirmSheet } from '../transactions/AmountConfirmSheet';
 import { AmountCandidateView, parseMoneyField } from '../transactions/amountInput';
@@ -80,10 +81,22 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
   };
 
   return (
-    <Page>
+    <Page
+      safeBottom
+      footer={
+        <>
+          {error.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{error.form}</T> : null}
+          {existing ? (
+            <ActionRow
+              primary={{ label: t('budgets.set.save'), loading: busy, onPress: save }}
+              secondary={{ label: t('budgets.set.remove'), variant: 'dangerQuiet', onPress: remove }}
+            />
+          ) : <Btn title={t('budgets.set.save')} busy={busy} onPress={save} />}
+        </>
+      }
+    >
       <Header title={existing ? t('budgets.set.editTitle') : t('budgets.set.title')} onBack={() => router.back()} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 16 }}>
           {existing ? null : (
             <Segmented
               label={t('budgets.set.for')} value={scope}
@@ -123,11 +136,7 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
             </View>
           )}
           <T v="small">{t('budgets.set.monthlyNote')}</T>
-          {error.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{error.form}</T> : null}
-          <Btn title={t('budgets.set.save')} busy={busy} onPress={save} />
-          {existing ? <Btn title={t('budgets.set.remove')} kind="danger" onPress={remove} /> : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScrollView>
       <AmountConfirmSheet
         visible={!!pending} typedText={pending?.text ?? ''} candidates={pending?.candidates ?? []}
         onPick={(minor) => { if (pending) { confirmed.current = { text: pending.text, minor }; setPending(null); save(); } }}

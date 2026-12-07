@@ -9,6 +9,7 @@ import { useServices } from '../shared/deps';
 import { dayHeader, todayISO } from '../shared/format';
 import { useDataVersion } from '../shared/refresh';
 import { UndoSnackbar } from '../shared/undo';
+import { ActionRow } from '../../components';
 import { Btn, Chip, EmptyState, ErrorNotice, Glyph, Header, IconButton, Page, Skeleton, T, ui } from '../shared/ui';
 import { FilterSheet } from './FilterSheet';
 import { DEFAULT_FILTERS, hasActiveFilters, ListFilters, rangeLabel, toServiceFilter } from './filters';
@@ -105,8 +106,11 @@ export function TransactionsScreen() {
       {totallyEmpty ? (
         <EmptyState title={t('transactions.empty.title')} body={t('transactions.empty.body')}>
           <Btn title={t('transactions.empty.chat')} onPress={() => router.push('/chat')} />
-          <Btn title={t('transactions.empty.scan')} kind="secondary" onPress={() => router.push('/receipt/scan')} />
-          <Btn title={t('transactions.empty.manual')} kind="secondary" onPress={openAdd} />
+          <ActionRow
+            balanced
+            primary={{ label: t('transactions.empty.scan'), variant: 'secondary', onPress: () => router.push('/receipt/scan') }}
+            secondary={{ label: t('transactions.empty.manual'), variant: 'secondary', onPress: openAdd }}
+          />
         </EmptyState>
       ) : (
         <>

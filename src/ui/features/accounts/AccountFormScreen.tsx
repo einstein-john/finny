@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
+import { ActionRow, AppText, Button, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
 import { useServices } from '../../providers';
 import { enabledCurrencies, isEnabledCurrency } from '../../../domain/currency';
 import { parseMinor } from '../../../domain/money';
@@ -74,8 +74,9 @@ export function AccountFormScreen() {
       scroll
       footer={
         <>
-          <Button label={editing ? t('accounts.form.saveEdit') : t('accounts.form.saveNew')} onPress={save} />
-          {editing && !existing.isArchived ? <Button variant="secondary" label={t('accounts.form.archive')} onPress={archive} /> : null}
+          {editing && !existing.isArchived ? (
+            <ActionRow primary={{ label: editing ? t('accounts.form.saveEdit') : t('accounts.form.saveNew'), onPress: save }} secondary={{ label: t('accounts.form.archive'), onPress: archive }} />
+          ) : <Button label={editing ? t('accounts.form.saveEdit') : t('accounts.form.saveNew')} onPress={save} />}
         </>
       }
     >

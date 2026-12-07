@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import type { BaseData } from '../shared/base';
-import { BottomSheet, Btn, Chip, Field, T } from '../shared/ui';
+import { ActionRow, KeyboardScrollView } from '../../components';
+import { BottomSheet, Chip, Field, T } from '../shared/ui';
 import { customRangeError, DEFAULT_FILTERS, ListFilters, RangeKey } from './filters';
 
 const RANGES: { key: RangeKey; labelKey: MessageKey }[] = [
@@ -25,7 +26,7 @@ export function FilterSheet({
 
   return (
     <BottomSheet visible={visible} title={t('transactions.filters')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
+      <KeyboardScrollView style={{ maxHeight: 520, flexShrink: 1 }} contentContainerStyle={{ gap: 14 }}>
         <Section title={t('transactions.filter.dateRange')}>
           {RANGES.map((r) => <Chip key={r.key} label={t(r.labelKey)} selected={draft.range === r.key} onPress={() => set({ range: r.key })} />)}
         </Section>
@@ -49,10 +50,12 @@ export function FilterSheet({
           <Chip label={t('shared.kind.income')} selected={draft.kind === 'income'} onPress={() => set({ kind: 'income' })} />
           <Chip label={t('shared.kind.transfer')} selected={draft.kind === 'transfer'} onPress={() => set({ kind: 'transfer' })} />
         </Section>
-      </ScrollView>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-        <View style={{ flex: 1 }}><Btn title={t('transactions.filter.reset')} kind="secondary" onPress={() => setDraft(DEFAULT_FILTERS)} /></View>
-        <View style={{ flex: 2 }}><Btn title={t('transactions.filter.apply')} disabled={!!rangeError} onPress={() => onApply(draft)} /></View>
+      </KeyboardScrollView>
+      <View style={{ marginTop: 14 }}>
+        <ActionRow
+          secondary={{ label: t('transactions.filter.reset'), onPress: () => setDraft(DEFAULT_FILTERS) }}
+          primary={{ label: t('transactions.filter.apply'), disabled: !!rangeError, onPress: () => onApply(draft) }}
+        />
       </View>
     </BottomSheet>
   );

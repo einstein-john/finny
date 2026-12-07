@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Button, Card, Divider, Row, Screen, Sheet } from '../../components';
+import { ActionRow, AppText, Button, Card, Divider, Row, Screen, Sheet } from '../../components';
 import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import { useRuntime } from '../../providers';
@@ -172,16 +172,21 @@ export function AccountSyncScreen({ authClient = stubAuthClient }: { authClient?
           <AppText variant="bodyStrong" tone="danger">{t('account.replace.warning')}</AppText>
           <AppText>{t('account.replace.erases')}</AppText>
           <AppText tone="muted">{t('account.replace.kept')}</AppText>
-          <Button label={t('account.replace.confirm')} variant="danger" onPress={() => apply('replace_local')} loading={busy} />
-          <Button label={t('cancel')} variant="secondary" onPress={() => setDialog('choice')} />
+          {/* Keep local data (Cancel) is the wider action; the erase is narrower, quieter, but clearly labelled in the danger colour. */}
+          <ActionRow
+            primary={{ label: t('cancel'), onPress: () => setDialog('choice') }}
+            secondary={{ label: t('account.replace.confirm'), variant: 'dangerQuiet', onPress: () => apply('replace_local'), loading: busy }}
+          />
         </View>
       </Sheet>
 
       <Sheet visible={dialog === 'sign_out'} title={t('account.signOut.title')} onClose={() => setDialog(null)}>
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <AppText>{t('account.signOut.body')}</AppText>
-          <Button label={t('account.signOut.confirm')} onPress={signOut} loading={busy} />
-          <Button label={t('cancel')} variant="secondary" onPress={() => setDialog(null)} />
+          <ActionRow
+            primary={{ label: t('cancel'), onPress: () => setDialog(null) }}
+            secondary={{ label: t('account.signOut.confirm'), onPress: signOut, loading: busy }}
+          />
         </View>
       </Sheet>
     </Screen>

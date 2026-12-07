@@ -1,7 +1,7 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { Row } from '../../components';
+import { Icon, Row, palette } from '../../components';
 import { useServices } from '../shared/deps';
 import { useFocusData } from '../shared/refresh';
 import { RATES_MODE_SETTING, currentReportingCurrency, parseRatesMode } from './ratesSettings';
@@ -18,6 +18,7 @@ export function RatesSettingsRow() {
   const subtitle = data ? t(data.mode === 'manual' ? 'rates.row.manual' : 'rates.row.auto', { currency: data.currency }) : undefined;
   return (
     <Row
+      leading={<Icon name="rates" size={22} color={palette.deep} />}
       title={t('rates.title')} subtitle={subtitle} onPress={() => router.push('/rates')}
       accessibilityLabel={subtitle ? `${t('rates.title')}, ${subtitle}` : t('rates.title')}
     />

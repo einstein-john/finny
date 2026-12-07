@@ -1,10 +1,12 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../i18n/react';
 import { colors } from '../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { KeyboardAvoider, KeyboardScrollView, useKeyboardVisible } from './KeyboardAware';
+import { footerBottomPadding } from './keyboard';
 import { palette } from './palette';
 
 export interface ScreenProps {
@@ -29,19 +31,17 @@ export interface ScreenProps {
 export function Screen({ children, title, navTitle, onBack, action, footer, scroll = false, tone = 'light', noBottomInset, contentStyle }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const keyboardVisible = useKeyboardVisible();
   const dark = tone === 'dark';
   const body = scroll ? (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 }, contentStyle]} keyboardShouldPersistTaps="handled">
+    <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 }, contentStyle]}>
       {children}
-    </ScrollView>
+    </KeyboardScrollView>
   ) : (
     <View style={[{ flex: 1, paddingHorizontal: 20, paddingTop: 8 }, contentStyle]}>{children}</View>
   );
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: dark ? palette.deep : '#FFFFFF', paddingTop: insets.top }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoider style={{ backgroundColor: dark ? palette.deep : '#FFFFFF', paddingTop: insets.top }}>
       {navTitle !== undefined || onBack ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 4, minHeight: 56, gap: 8 }}>
           {onBack ? (
@@ -65,8 +65,8 @@ export function Screen({ children, title, navTitle, onBack, action, footer, scro
       ) : null}
       {body}
       {footer ? (
-        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: noBottomInset ? 8 : Math.max(insets.bottom, 16) + 8, gap: 10 }}>{footer}</View>
-      ) : !noBottomInset ? <View style={{ height: insets.bottom }} /> : null}
-    </KeyboardAvoidingView>
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: footerBottomPadding({ insetBottom: insets.bottom, keyboardVisible, noBottomInset }), gap: 10 }}>{footer}</View>
+      ) : !noBottomInset && !keyboardVisible ? <View style={{ height: insets.bottom }} /> : null}
+    </KeyboardAvoider>
   );
 }

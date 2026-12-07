@@ -10,6 +10,7 @@ import { monthName, monthStartOf, money, percentOf, todayISO } from '../shared/f
 import { mergeRates, RatesStatusLabel, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
 import { UndoSnackbar } from '../shared/undo';
+import { ActionRow } from '../../components';
 import { Btn, Card, EmptyState, ErrorNotice, Header, Page, ProgressBar, Skeleton, T } from '../shared/ui';
 
 export function HomeScreen() {
@@ -49,8 +50,11 @@ export function HomeScreen() {
       ) : !data.anyTx ? (
         <EmptyState title={t('home.empty.title')} body={t('home.empty.body')}>
           <Btn title={t('home.empty.chat')} onPress={() => router.push('/chat')} />
-          <Btn title={t('home.empty.scan')} kind="secondary" onPress={() => router.push('/receipt/scan')} />
-          <Btn title={t('home.empty.manual')} kind="secondary" onPress={goAdd} />
+          <ActionRow
+            balanced
+            primary={{ label: t('home.empty.scan'), variant: 'secondary', onPress: () => router.push('/receipt/scan') }}
+            secondary={{ label: t('home.empty.manual'), variant: 'secondary', onPress: goAdd }}
+          />
         </EmptyState>
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 14 }}>

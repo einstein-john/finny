@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { AppText, Button, Card, Divider, Row, Screen, Sheet, TextField } from '../../components';
+import { ActionRow, AppText, Button, Card, Divider, Row, Screen, Sheet, TextField } from '../../components';
 import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import { BACKUP_TABLES, type BackupSnapshot, type ImportMode, type ImportPreview, type ImportResult, type ImportSummary, type TableImportCounts } from '../../../contracts/backup';
@@ -137,8 +137,10 @@ export function ImportBackupScreen() {
           <AppText variant="heading" accessibilityRole="header">{t('backup.import.passphrase.title')}</AppText>
           <AppText tone="muted">{t('backup.import.passphrase.body')}</AppText>
           <TextField label={t('backup.passphrase')} value={passphrase} onChangeText={setPassphrase} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-          <Button label={t('backup.import.passphrase.cta')} onPress={submitPassphrase} loading={busy} disabled={passphraseProblem(passphrase, passphrase) !== null} />
-          <Button label={t('cancel')} variant="ghost" onPress={() => { wipeSecrets(); setStep('pick'); setError(null); }} />
+          <ActionRow
+            primary={{ label: t('backup.import.passphrase.cta'), onPress: submitPassphrase, loading: busy, disabled: passphraseProblem(passphrase, passphrase) !== null }}
+            secondary={{ label: t('cancel'), variant: 'ghost', onPress: () => { wipeSecrets(); setStep('pick'); setError(null); } }}
+          />
         </>
       ) : null}
 
@@ -173,9 +175,18 @@ export function ImportBackupScreen() {
               <AppText variant="caption" tone="muted">{t('backup.preview.conflicts.hint')}</AppText>
             </View>
           ) : null}
-          <Button label={t(mode === 'merge' ? 'backup.apply.merge' : 'backup.apply.replace')} variant={mode === 'replace' ? 'danger' : 'primary'}
-            disabled={blocked} loading={busy} onPress={() => (mode === 'replace' ? setConfirmReplace(true) : apply())} />
-          <Button label={t('cancel')} variant="ghost" onPress={() => { wipeSecrets(); setStep('pick'); }} />
+          {/* Merge is the wanted action (wider). Replace is destructive, so there Cancel is the wider action. */}
+          {mode === 'replace' ? (
+            <ActionRow
+              primary={{ label: t('cancel'), onPress: () => { wipeSecrets(); setStep('pick'); } }}
+              secondary={{ label: t('backup.apply.replace'), variant: 'dangerQuiet', disabled: blocked, loading: busy, onPress: () => setConfirmReplace(true) }}
+            />
+          ) : (
+            <ActionRow
+              primary={{ label: t('backup.apply.merge'), disabled: blocked, loading: busy, onPress: () => apply() }}
+              secondary={{ label: t('cancel'), variant: 'ghost', onPress: () => { wipeSecrets(); setStep('pick'); } }}
+            />
+          )}
         </>
       ) : null}
 
@@ -204,8 +215,10 @@ export function ImportBackupScreen() {
           <AppText variant="bodyStrong" tone="danger">{t('backup.replace.warning')}</AppText>
           <AppText>{t('backup.replace.body')}</AppText>
           <TextField label={t('backup.replace.type', { word: confirmWord })} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
-          <Button label={t('backup.apply.replace')} variant="danger" onPress={apply} loading={busy} disabled={typed.trim().toLocaleUpperCase() !== confirmWord.toLocaleUpperCase()} />
-          <Button label={t('cancel')} variant="secondary" onPress={() => { setConfirmReplace(false); setTyped(''); }} />
+          <ActionRow
+            primary={{ label: t('cancel'), onPress: () => { setConfirmReplace(false); setTyped(''); } }}
+            secondary={{ label: t('backup.apply.replace'), variant: 'dangerQuiet', onPress: apply, loading: busy, disabled: typed.trim().toLocaleUpperCase() !== confirmWord.toLocaleUpperCase() }}
+          />
         </View>
       </Sheet>
     </Screen>

@@ -10,7 +10,8 @@ import { useServices } from '../shared/deps';
 import { monthName, monthStartOf, monthYearLabel, money, percentOf, shiftMonths, todayISO } from '../shared/format';
 import { mergeRates, RatesStatusLabel, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
-import { Btn, Card, EmptyState, ErrorNotice, Header, IconButton, Page, ProgressBar, Skeleton, T } from '../shared/ui';
+import { ActionRow } from '../../components';
+import { Card, EmptyState, ErrorNotice, Header, IconButton, Page, ProgressBar, Skeleton, T } from '../shared/ui';
 
 function statusText(p: ConvertedBudgetProgress, t: TranslateFn): string {
   const cur = p.budget.currency;
@@ -49,8 +50,10 @@ export function BudgetsScreen() {
         <>
           <MonthBar month={month} onChange={setMonth} />
           <EmptyState title={t('budgets.empty.title')} body={t('budgets.empty.body')}>
-            <Btn title={t('budgets.set')} onPress={() => router.push({ pathname: '/budget/set', params: { month } })} />
-            <Btn title={t('budgets.askFinny')} kind="secondary" onPress={() => router.push('/chat')} />
+            <ActionRow
+              primary={{ label: t('budgets.set'), onPress: () => router.push({ pathname: '/budget/set', params: { month } }) }}
+              secondary={{ label: t('budgets.askFinny'), onPress: () => router.push('/chat') }}
+            />
           </EmptyState>
         </>
       ) : (

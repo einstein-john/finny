@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppText, Button, Card, Divider, Row, Screen } from '../../components';
+import { ActionRow, AppText, Button, Card, Divider, Row, Screen } from '../../components';
 import { colors } from '../../theme';
 import { palette } from '../../components/palette';
 import { useT } from '../../../i18n/react';
@@ -102,8 +102,12 @@ export function LocalAiScreen() {
                   {downloading ? <Button label={t('llm.cancel')} variant="secondary" onPress={() => cancel(entry.id)} /> : null}
                   {row?.status === 'ready' ? (
                     <>
-                      {!row.isActive ? <Button label={t('llm.use')} onPress={() => use(entry.id)} /> : null}
-                      <Button label={t('llm.delete')} variant="secondary" onPress={() => remove(entry.id)} />
+                      {!row.isActive ? (
+                        <ActionRow
+                          primary={{ label: t('llm.use'), onPress: () => use(entry.id) }}
+                          secondary={{ label: t('llm.delete'), variant: 'dangerQuiet', onPress: () => remove(entry.id) }}
+                        />
+                      ) : <Button label={t('llm.delete')} variant="secondary" onPress={() => remove(entry.id)} />}
                     </>
                   ) : null}
                   {!downloading && row?.status !== 'ready' ? (

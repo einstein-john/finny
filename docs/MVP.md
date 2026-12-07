@@ -43,6 +43,16 @@ Multi-currency with transfers, recurring transactions, accounts and sync (client
 encrypted backup/import, five UI languages (en, tr, de, es, fr), ECB-based exchange rates with manual NGN, and the
 local-LLM plumbing (off by default). See [adr/implementation-status.md](adr/implementation-status.md) and [server.md](server.md).
 
+## Icons
+
+Icons are the [Lineicons](https://lineicons.com) free set (Outlined variant, MIT licence), rendered with `react-native-svg` through `<Icon name size color />` (`src/ui/components/Icon.tsx`).
+
+- `src/ui/components/iconData.generated.ts` is generated and committed. Do not edit it.
+- To add an icon: add `name: 'LineiconsExportName'` to `ICON_MAP` in `scripts/build-icons.js`, run `npm run build:icons`, commit the result. The script fails if the export name does not exist. The free set has no fingerprint, info, backspace, bank, piggy-bank, receipt or tag icon, so those names map to the nearest available icon.
+- Stored category `icon` codes are data; unknown codes render the `other` icon.
+- `@lineiconshq/react-lineicons` is installed (as requested) but deliberately unused: it renders a DOM `<svg>` and works on web only. `@lineiconshq/free-icons` is only read by the build script, never bundled (about 4 MB, Metro does not tree-shake).
+- `react-native-svg` is a native module: rebuild the dev client after installing it.
+
 ## Limitations and what is unverified
 - **Nothing has run on a device or emulator.** Unit tests and type-checks cover logic only. SQLCipher key setup, secure store, biometrics, camera, llama.rn and file sharing need a dev build on real hardware.
 - **No native OCR yet** (ADR-002 spike and a real-receipt benchmark are pending); the parser is tested on synthetic receipts only.

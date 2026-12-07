@@ -1,12 +1,13 @@
 import React, { ReactNode } from 'react';
 import {
-  ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput,
+  ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Text, TextInput,
   TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../../i18n/react';
 import { colors, fonts, hit, radius } from '../../theme';
-import { Button as SharedButton } from '../../components';
+import { Button as SharedButton, Icon, KeyboardAvoider, KeyboardScrollView, useKeyboardVisible, type IconName } from '../../components';
+import { footerBottomPadding, sheetBottomPadding } from '../../components/keyboard';
 
 /** Surface colours used by the design boards that are not in theme.ts (read-only theme). */
 export const ui = {
@@ -34,8 +35,16 @@ export function T({ v = 'body', style, ...rest }: React.ComponentProps<typeof Te
   return <Text {...rest} style={[{ color: colors.ink }, textVariants[v], style]} />;
 }
 
-/** Plain-text glyph icons (no icon library is a dependency); always paired with a label for meaning. */
+/** Legacy text glyphs mapped to Lineicons names so existing call sites keep working; unmapped text is shown as-is. */
+const GLYPH_ICONS: Record<string, IconName> = {
+  '‹': 'back', '›': 'chevron', '+': 'plus', '✕': 'close', '✎': 'edit', '☰': 'transactions', '⌕': 'search',
+  '➤': 'send', '⚡': 'flash', '☆': 'flash', '▤': 'gallery', '▣': 'receipt',
+};
+
+/** Icon for a legacy glyph character (decorative; always paired with a label for meaning). */
 export function Glyph({ children, size = 22, color = colors.ink }: { children: string; size?: number; color?: string }) {
+  const name = GLYPH_ICONS[children];
+  if (name) return <Icon name={name} size={size} color={color} />;
   return (
     <Text accessible={false} importantForAccessibility="no" style={{ fontSize: size, color, lineHeight: size + 4, textAlign: 'center' }}>
       {children}
@@ -43,17 +52,25 @@ export function Glyph({ children, size = 22, color = colors.ink }: { children: s
   );
 }
 
-export function Page({ children, scroll = false, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
+/**
+ * Screen frame for the feature screens. Everything (header, body, pinned footer) lives inside one keyboard-avoiding
+ * container, so a pinned `footer` rises above the keyboard. `safeBottom` adds the bottom safe-area inset under a
+ * footer on pushed screens (tab screens already sit above the tab bar).
+ */
+export function Page({ children, scroll = false, footer, safeBottom = false }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; safeBottom?: boolean }) {
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top }}>
+    <KeyboardAvoider style={{ backgroundColor: colors.surface, paddingTop: insets.top }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        <KeyboardScrollView contentContainerStyle={{ paddingBottom: 24 }}>{children}</KeyboardScrollView>
       ) : (
         <View style={{ flex: 1 }}>{children}</View>
       )}
-      {footer}
-    </View>
+      {footer ? (
+        <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 10, paddingBottom: safeBottom ? footerBottomPadding({ insetBottom: insets.bottom, keyboardVisible }) : 8 }}>{footer}</View>
+      ) : safeBottom && !keyboardVisible ? <View style={{ height: insets.bottom }} /> : null}
+    </KeyboardAvoider>
   );
 }
 
@@ -84,7 +101,7 @@ export function Header({ title, onBack, right, large }: { title: string; onBack?
 export function Btn({
   title, onPress, kind = 'primary', disabled, busy, accessibilityLabel, icon,
 }: {
-  title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger' | 'dangerQuiet' | 'ghost';
   disabled?: boolean; busy?: boolean; accessibilityLabel?: string; icon?: string;
 }) {
   const fg = kind === 'primary' || kind === 'danger' ? colors.onPrimary : colors.ink;
@@ -189,7 +206,7 @@ export function OptionSheet<V extends string>({
 }) {
   return (
     <BottomSheet visible={visible} title={title} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 360 }}>
+      <KeyboardScrollView style={{ maxHeight: 360, flexShrink: 1 }}>
         {options.map((o) => (
           <Pressable
             key={o.value} accessibilityRole="button" accessibilityLabel={o.label}
@@ -200,7 +217,7 @@ export function OptionSheet<V extends string>({
             {o.value === selected ? <Glyph size={18}>{'✓'}</Glyph> : null}
           </Pressable>
         ))}
-      </ScrollView>
+      </KeyboardScrollView>
     </BottomSheet>
   );
 }
@@ -210,14 +227,18 @@ export function BottomSheet({ visible, title, onClose, children, role = 'dialog'
 }) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const keyboardVisible = useKeyboardVisible();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
-      <Pressable accessibilityLabel={t('components.close')} accessibilityRole="button" style={s.scrim} onPress={onClose} />
-      <View accessibilityRole={role === 'alertdialog' ? 'alert' : undefined} style={[s.sheet, { paddingBottom: 24 + insets.bottom }]}>
-        <View style={s.grabber} />
-        <T accessibilityRole="header" v="h2" style={{ marginBottom: 8 }}>{title}</T>
-        {children}
-      </View>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal statusBarTranslucent>
+      {/* Keyboard avoidance must be INSIDE the Modal (its own window). Panel scrolls if the keyboard leaves little room. */}
+      <KeyboardAvoider measureOffset={false} contentStyle={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityLabel={t('components.close')} accessibilityRole="button" style={s.scrim} onPress={onClose} />
+        <View accessibilityRole={role === 'alertdialog' ? 'alert' : undefined} style={[s.sheet, { maxHeight: '92%', paddingBottom: sheetBottomPadding(insets.bottom, keyboardVisible, 24) }]}>
+          <View style={s.grabber} />
+          <T accessibilityRole="header" v="h2" style={{ marginBottom: 8 }}>{title}</T>
+          {children}
+        </View>
+      </KeyboardAvoider>
     </Modal>
   );
 }

@@ -4,7 +4,7 @@ import type { PendingOccurrence } from '../../../contracts/services';
 import { getDeviceLocaleTag } from '../../../i18n';
 import { formatDate } from '../../../i18n/format';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Divider, Sheet } from '../../components';
+import { ActionRow, AppText, Button, Divider, Sheet } from '../../components';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { money } from '../shared/format';
@@ -64,16 +64,10 @@ export function DueSheet({
                   <AppText variant="bodyStrong">{amount}</AppText>
                   {charged ? <AppText variant="caption" tone="muted">{charged}</AppText> : null}
                 </View>
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Button
-                    style={{ flex: 1 }} label={t('recurring.due.post')} disabled={busyId !== null}
-                    accessibilityLabel={t('recurring.due.post.a11y', { name, amount })} onPress={() => act(o, 'post')}
-                  />
-                  <Button
-                    style={{ flex: 1 }} variant="secondary" label={t('recurring.due.skip')} disabled={busyId !== null}
-                    accessibilityLabel={t('recurring.due.skip.a11y', { name, amount })} onPress={() => act(o, 'skip')}
-                  />
-                </View>
+                <ActionRow
+                  primary={{ label: t('recurring.due.post'), disabled: busyId !== null, accessibilityLabel: t('recurring.due.post.a11y', { name, amount }), onPress: () => act(o, 'post') }}
+                  secondary={{ label: t('recurring.due.skip'), disabled: busyId !== null, accessibilityLabel: t('recurring.due.skip.a11y', { name, amount }), onPress: () => act(o, 'skip') }}
+                />
               </View>
             </React.Fragment>
           );

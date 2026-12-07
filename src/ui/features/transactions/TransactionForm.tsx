@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { FlowKind, Transaction, TransactionKind, TransactionPatch } from '../../../contracts/services';
 import { enabledCurrencies } from '../../../domain/currency';
@@ -10,6 +10,7 @@ import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
 import { longDate, minorToLocaleInput, plainToLocaleInput, shiftDays, todayISO, uiLocale } from '../shared/format';
 import { notifyDataChanged } from '../shared/refresh';
+import { KeyboardScrollView } from '../../components';
 import { Btn, Chip, EmptyState, ErrorNotice, Field, Header, Page, SelectField, Segmented, T } from '../shared/ui';
 import { AmountConfirmSheet } from './AmountConfirmSheet';
 import { DuplicateSheet } from './DuplicateSheet';
@@ -198,10 +199,21 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
   const today = todayISO();
   const destName = destId ? base.accountName(destId) : null;
   return (
-    <Page>
+    <Page
+      safeBottom
+      footer={needsTwoAccounts ? undefined : (
+        <>
+          {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
+          {errors.account ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.account}</T> : null}
+          <Btn
+            title={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')} busy={busy} onPress={() => save(false)}
+            accessibilityLabel={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')}
+          />
+        </>
+      )}
+    >
       <Header title={title} onBack={back} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, gap: 16 }}>
           {existing ? null : (
             <Segmented
               label={t('shared.field.type')} value={kind}
@@ -317,16 +329,9 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
                 </>
               )}
               <Field label={t('shared.field.note')} value={note} onChangeText={setNote} placeholder={t('transactions.form.optional')} />
-              {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
-              {errors.account ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.account}</T> : null}
-              <Btn
-                title={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')} busy={busy} onPress={() => save(false)}
-                accessibilityLabel={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')}
-              />
             </>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScrollView>
       <DuplicateSheet
         similar={similar} base={base} busy={busy}
         onAddAnyway={() => save(true)} onCancel={() => setSimilar(null)}

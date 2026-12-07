@@ -1,7 +1,7 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { Row } from '../../components';
+import { Icon, Row, palette } from '../../components';
 import { useServices } from '../shared/deps';
 import { useFocusData } from '../shared/refresh';
 
@@ -14,6 +14,7 @@ export function RecurringSettingsRow() {
   const subtitle = data === undefined || data === 0 ? t('recurring.row.none') : t('recurring.row.subtitle', { count: data });
   return (
     <Row
+      leading={<Icon name="recurring" size={22} color={palette.deep} />}
       title={t('recurring.title')} subtitle={subtitle} onPress={() => router.push('/recurring')}
       accessibilityLabel={`${t('recurring.title')}, ${subtitle}`}
     />
