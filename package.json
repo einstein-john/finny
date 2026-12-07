@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2",
-    "@expo-google-fonts/space-grotesk": "^0.4.1",
-    "@noble/ciphers": "^2.4.0",
-    "@noble/hashes": "^2.5.0",
+    "@expo-google-fonts/inter": "0.4.1",
+    "@expo-google-fonts/space-grotesk": "0.4.0",
+    "@noble/ciphers": "2.3.0",
+    "@noble/hashes": "2.4.0",
     "@react-native-community/netinfo": "^12.0.1",
     "expo": "~58.1.1",
     "expo-camera": "~58.0.14",
@@ -23,22 +23,22 @@
     "expo-sharing": "~58.0.24",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
-    "llama.rn": "^0.13.0-rc.13",
+    "llama.rn": "0.13.0-rc.12",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-screens": "^4.31.0",
-    "uuid": "^14.0.3"
+    "uuid": "14.0.2"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/jest": "^30.0.0",
+    "@types/better-sqlite3": "7.6.13",
+    "@types/jest": "29.5.14",
     "@types/react": "~19.3.0",
-    "@types/uuid": "^10.0.0",
-    "better-sqlite3": "^13.2.0",
-    "eslint": "^10.16.0",
-    "jest": "^30.5.2",
-    "ts-jest": "^29.4.15",
+    "@types/uuid": "10.0.0",
+    "better-sqlite3": "13.1.1",
+    "eslint": "10.15.0",
+    "jest": "30.5.1",
+    "ts-jest": "29.4.14",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -49,7 +49,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "lint:i18n": "node scripts/check-literal-strings.js"
+    "lint:i18n": "node scripts/check-literal-strings.js",
+    "setup": "npm install --legacy-peer-deps && npm install --prefix server"
   },
   "private": true
 }

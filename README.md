@@ -79,11 +79,15 @@ Details and open items: [`docs/security-notes.md`](docs/security-notes.md), [`do
 ## 🚀 Getting started
 
 > Finny uses native modules (SQLCipher, biometrics, camera, llama.rn), so it needs a **development build**: Expo Go will not run it.
+> `npx expo run:android` also needs the Android SDK (set `ANDROID_HOME`, with platform-tools / `adb` on your PATH). On Windows you cannot build iOS locally: use `eas build --profile development --platform ios`.
+>
+> Dependency policy: third-party packages are pinned to an exact version one release behind the latest. Packages tied to Expo SDK 58 (`expo*`, `react`, `react-native`, safe-area-context, screens, netinfo) follow the SDK's own versions. TypeScript stays on 6.x because `ts-jest` cannot drive TypeScript 7.
 
 ```bash
 git clone https://github.com/einstein-john/finny && cd finny
-npm install --legacy-peer-deps   # llama.rn and the Expo 58 router have a peer-dependency conflict
-npm test                         # pure-TypeScript unit tests, no device needed
+npm run setup                    # installs the app AND server/ dependencies (the server has its own package.json;
+                                 # --legacy-peer-deps is needed because llama.rn and the Expo 58 router conflict on peers)
+npm test                         # pure-TypeScript unit tests (app + server), no device needed
 npm run typecheck
 
 npx expo prebuild
