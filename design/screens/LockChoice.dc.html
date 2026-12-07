@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finny – Lock: biometrics and PIN</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+a{color:#15803D}a:hover{color:#166534}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid #15803D;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;color:{{ink}};font-family:'Inter',system-ui,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden;"><div style="padding:44px 20px 0;display:flex;align-items:center;gap:12px"><a href="#" aria-label="Back" style="width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:{{ink}};display:flex;align-items:center;justify-content:center;flex:none;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a><div role="img" aria-label="Step 2 of 5" style="flex:1;display:flex;gap:6px"><div style="flex:1;height:4px;border-radius:2px;background:{{primary}}"></div><div style="flex:1;height:4px;border-radius:2px;background:{{primary}}"></div><div style="flex:1;height:4px;border-radius:2px;background:#F1F4F1"></div><div style="flex:1;height:4px;border-radius:2px;background:#F1F4F1"></div><div style="flex:1;height:4px;border-radius:2px;background:#F1F4F1"></div></div></div><div style="flex:1;min-height:0;padding:20px 20px 0;display:flex;flex-direction:column;gap:16px;overflow:hidden;"><div aria-hidden="true" style="width:72px;height:72px;border-radius:24px;background:{{tint}};color:{{ink}};display:flex;align-items:center;justify-content:center;align-self:flex-start"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h1 style="margin:0;font-family:'Inter',system-ui,sans-serif;font-weight:600;font-size:28px;line-height:1.15;letter-spacing:-0.02em;">Lock Finny</h1><p style="margin:0;font-size:15px;line-height:1.5;color:#4A5A52;">Finny asks for this when you open the app and when you come back to it. It never leaves this device.</p><div style="background:#F7F9F7;border-radius:16px;padding:4px 16px;display:flex;flex-direction:column;box-sizing:border-box;"><div style="display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;"><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Use Face ID or fingerprint</span><span style="font-size:13px;color:#4A5A52;line-height:1.4">Fastest way to unlock. Works offline.</span></span><button type="button" role="switch" aria-checked="true" aria-label="Use Face ID or fingerprint" style="width:52px;height:32px;border-radius:16px;border:0;background:{{primary}};position:relative;flex:none;cursor:pointer"><span style="position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:13px;background:#fff"></span></button></div><div style="height:1px;background:#E4EAE5"></div><div style="display:flex;gap:12px;align-items:center;min-height:64px;padding:6px 0"><span style="color:{{ink}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">PIN (required)</span><span style="font-size:13px;color:#4A5A52;line-height:1.4">Used when biometrics are unavailable or your enrolled fingerprints change.</span></span></div></div><div role="alert" style="background:{{tint}};color:{{ink}};border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:none;margin-top:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">Your data is encrypted too</span><span style="font-size:13px;line-height:1.45">The database on this device is encrypted, so the lock screen is not the only protection.</span></span></div></div><div style="padding:8px 20px 28px;display:flex;flex-direction:column;gap:10px"><a href="CreatePin.dc.html" style="height:54px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:16px;font-weight:600;padding:0 16px;background:{{primary}};color:#fff;border:0;">Create a PIN</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#15803D","options":["#15803D","#0369A1","#6D28D9","#C2410C","#374151"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const T = {
+'#15803d': ['#0F3D2E', '#F5B93B', '#166534'],
+'#0369a1': ['#0C2A44', '#FBBF24', '#075985'],
+'#6d28d9': ['#2E1065', '#FBBF24', '#5B21B6'],
+'#c2410c': ['#431407', '#FCD34D', '#9A3412'],
+'#374151': ['#111827', '#34D399', '#1F2937']
+};
+const p = (this.props.primary ?? '#15803D');
+const k = T[String(p).toLowerCase()] || ['#10201A', '#F5B93B', p];
+const h = String(p).replace('#', '');
+const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) || 0);
+const tint = '#' + c.map(v => Math.round(v + (255 - v) * 0.92).toString(16).padStart(2, '0')).join('');
+return { primary: p, ink: k[0], accent: k[1], dark: k[2], tint };
+}
+}
+</script>
+</body>
+</html>

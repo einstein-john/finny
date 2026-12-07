@@ -1,0 +1,308 @@
+import React, { ReactNode } from 'react';
+import {
+  ActivityIndicator, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput,
+  TextInputProps, TextStyle, View, ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, fonts, hit, radius } from '../../theme';
+import { Button as SharedButton } from '../../components';
+
+/** Surface colours used by the design boards that are not in theme.ts (read-only theme). */
+export const ui = {
+  card: '#F7F9F7',
+  track: '#F1F4F1',
+  fieldBorder: '#7F9087',
+  mutedText: '#4A5A52',
+  tint: '#E8F3EC',
+} as const;
+
+type Variant = 'h1' | 'h2' | 'label' | 'body' | 'bodyMedium' | 'small' | 'caption' | 'amount' | 'display';
+const textVariants: Record<Variant, TextStyle> = {
+  h1: { fontFamily: fonts.bodySemi, fontSize: 28, letterSpacing: -0.5 },
+  h2: { fontFamily: fonts.bodySemi, fontSize: 20 },
+  label: { fontFamily: fonts.bodySemi, fontSize: 13, color: ui.mutedText },
+  body: { fontFamily: fonts.body, fontSize: 15 },
+  bodyMedium: { fontFamily: fonts.bodyMedium, fontSize: 15 },
+  small: { fontFamily: fonts.body, fontSize: 13, color: ui.mutedText },
+  caption: { fontFamily: fonts.bodyMedium, fontSize: 13 },
+  amount: { fontFamily: fonts.bodySemi, fontSize: 15 },
+  display: { fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 },
+};
+
+export function T({ v = 'body', style, ...rest }: React.ComponentProps<typeof Text> & { v?: Variant }) {
+  return <Text {...rest} style={[{ color: colors.ink }, textVariants[v], style]} />;
+}
+
+/** Plain-text glyph icons (no icon library is a dependency); always paired with a label for meaning. */
+export function Glyph({ children, size = 22, color = colors.ink }: { children: string; size?: number; color?: string }) {
+  return (
+    <Text accessible={false} importantForAccessibility="no" style={{ fontSize: size, color, lineHeight: size + 4, textAlign: 'center' }}>
+      {children}
+    </Text>
+  );
+}
+
+export function Page({ children, scroll = false, footer }: { children: ReactNode; scroll?: boolean; footer?: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface, paddingTop: insets.top }}>
+      {scroll ? (
+        <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+      ) : (
+        <View style={{ flex: 1 }}>{children}</View>
+      )}
+      {footer}
+    </View>
+  );
+}
+
+export function IconButton({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}
+      style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: ui.track }]}
+    >
+      <Glyph>{glyph}</Glyph>
+    </Pressable>
+  );
+}
+
+/** Top bar. Back arrow on the left (when onBack given), title, optional right-hand action. */
+export function Header({ title, onBack, right, large }: { title: string; onBack?: () => void; right?: ReactNode; large?: boolean }) {
+  return (
+    <View style={s.header}>
+      {onBack ? <IconButton label="Back" glyph={'‹'} onPress={onBack} /> : null}
+      <T accessibilityRole="header" v={large ? 'h1' : 'h2'} style={{ flex: 1, marginLeft: onBack ? 4 : 0 }} numberOfLines={1}>{title}</T>
+      {right}
+    </View>
+  );
+}
+
+/** Adapter over the shared Button (src/ui/components) keeping this feature's call sites short. */
+export function Btn({
+  title, onPress, kind = 'primary', disabled, busy, accessibilityLabel, icon,
+}: {
+  title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  disabled?: boolean; busy?: boolean; accessibilityLabel?: string; icon?: string;
+}) {
+  const fg = kind === 'primary' || kind === 'danger' ? colors.onPrimary : colors.ink;
+  return (
+    <SharedButton
+      label={title} onPress={onPress} disabled={disabled} loading={busy} accessibilityLabel={accessibilityLabel}
+      variant={kind}
+      leading={icon ? <Glyph size={20} color={fg}>{icon}</Glyph> : undefined}
+    />
+  );
+}
+
+/** Pill chip / segmented option. Selected state is shown by fill AND a check mark, not colour alone. */
+export function Chip({
+  label, selected, onPress, accessibilityLabel,
+}: { label: string; selected?: boolean; onPress: () => void; accessibilityLabel?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected: !!selected }} onPress={onPress}
+      style={[s.chip, selected ? { backgroundColor: colors.ink, borderColor: colors.ink } : null]}
+    >
+      <T v="bodyMedium" style={{ color: selected ? colors.surface : colors.ink }}>{selected ? `✓ ${label}` : label}</T>
+    </Pressable>
+  );
+}
+
+export function Segmented<K extends string>({
+  options, value, onChange, label,
+}: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={s.segmented}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }}
+            accessibilityLabel={o.label} onPress={() => onChange(o.key)}
+            style={[s.segment, on && { backgroundColor: colors.surface, borderColor: colors.ink, borderWidth: 1.5 }]}
+          >
+            <T v="bodyMedium" style={{ fontFamily: on ? fonts.bodySemi : fonts.bodyMedium }}>{on ? `✓ ${o.label}` : o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Field({
+  label, error, hint, warn, ...input
+}: { label: string; error?: string | null; hint?: string; warn?: string | null } & TextInputProps) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <TextInput
+        accessibilityLabel={label} placeholderTextColor={ui.mutedText} {...input}
+        style={[s.input, error ? { borderColor: colors.danger, borderWidth: 2 } : warn ? { borderColor: colors.warning, borderWidth: 2 } : null]}
+      />
+      {error ? (
+        <T v="small" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{`Error: ${error}`}</T>
+      ) : warn ? (
+        <T v="small" style={{ color: colors.warning }}>{`\u26A0 ${warn}`}</T>
+      ) : hint ? <T v="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+/** Row that looks like a dropdown field; opens an option sheet. */
+export function SelectField<V extends string>({
+  label, valueLabel, options, onSelect, selected, placeholder = 'Choose',
+}: {
+  label: string; valueLabel: string | null; options: { value: V; label: string }[];
+  onSelect: (v: V) => void; selected: V | null; placeholder?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={`${label}: ${valueLabel ?? placeholder}`}
+        onPress={() => setOpen(true)} style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+      >
+        <T style={{ fontSize: 16, color: valueLabel ? colors.ink : ui.mutedText }}>{valueLabel ?? placeholder}</T>
+        <Glyph size={16}>{'▾'}</Glyph>
+      </Pressable>
+      <OptionSheet
+        visible={open} title={label} options={options} selected={selected}
+        onClose={() => setOpen(false)} onSelect={(v) => { setOpen(false); onSelect(v); }}
+      />
+    </View>
+  );
+}
+
+export function OptionSheet<V extends string>({
+  visible, title, options, selected, onSelect, onClose,
+}: {
+  visible: boolean; title: string; options: { value: V; label: string }[]; selected: V | null;
+  onSelect: (v: V) => void; onClose: () => void;
+}) {
+  return (
+    <BottomSheet visible={visible} title={title} onClose={onClose}>
+      <ScrollView style={{ maxHeight: 360 }}>
+        {options.map((o) => (
+          <Pressable
+            key={o.value} accessibilityRole="button" accessibilityLabel={o.label}
+            accessibilityState={{ selected: o.value === selected }} onPress={() => onSelect(o.value)}
+            style={s.optionRow}
+          >
+            <T style={{ flex: 1, fontSize: 16 }}>{o.label}</T>
+            {o.value === selected ? <Glyph size={18}>{'✓'}</Glyph> : null}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </BottomSheet>
+  );
+}
+
+export function BottomSheet({ visible, title, onClose, children, role = 'dialog' }: {
+  visible: boolean; title: string; onClose: () => void; children: ReactNode; role?: 'dialog' | 'alertdialog';
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
+      <Pressable accessibilityLabel="Close" accessibilityRole="button" style={s.scrim} onPress={onClose} />
+      <View accessibilityRole={role === 'alertdialog' ? 'alert' : undefined} style={[s.sheet, { paddingBottom: 24 + insets.bottom }]}>
+        <View style={s.grabber} />
+        <T accessibilityRole="header" v="h2" style={{ marginBottom: 8 }}>{title}</T>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+/** Progress bar. The accessible label carries the value so it is never colour alone. */
+export function ProgressBar({ percent, label, over }: { percent: number; label: string; over?: boolean }) {
+  const clamped = Math.max(0, Math.min(100, percent));
+  return (
+    <View
+      accessibilityRole="progressbar" accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: clamped }}
+      style={s.track}
+    >
+      <View style={{ width: `${clamped}%`, height: '100%', borderRadius: 6, backgroundColor: over ? colors.danger : colors.primary }} />
+    </View>
+  );
+}
+
+export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 }}>
+      <T v="h2" accessibilityRole="header" style={{ textAlign: 'center' }}>{title}</T>
+      <T style={{ textAlign: 'center', color: ui.mutedText }}>{body}</T>
+      <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>{children}</View>
+    </View>
+  );
+}
+
+export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <View accessibilityRole="alert" style={[s.card, { margin: 20, gap: 10 }]}>
+      <T v="bodyMedium">Couldn&apos;t load this</T>
+      <T v="small">{message}</T>
+      {onRetry ? <Btn title="Try again" kind="secondary" onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+/** Bottom snackbar with one action (used for Undo). Announced to screen readers. */
+export function Snackbar({ message, actionLabel, onAction, onDismiss }: {
+  message: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void;
+}) {
+  React.useEffect(() => {
+    const t = setTimeout(onDismiss, 6000);
+    return () => clearTimeout(t);
+  }, [message, onDismiss]);
+  return (
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={s.snack}>
+      <T style={{ color: colors.surface, flex: 1 }}>{message}</T>
+      {actionLabel ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} style={{ minHeight: hit, minWidth: hit, justifyContent: 'center', paddingHorizontal: 8 }}>
+          <T v="bodyMedium" style={{ color: '#86EFAC', fontFamily: fonts.bodySemi }}>{actionLabel}</T>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export function Skeleton({ height = 60 }: { height?: number }) {
+  return <View accessible={false} style={{ height, borderRadius: radius.md, backgroundColor: ui.track, marginVertical: 4 }} />;
+}
+
+const s = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, minHeight: 56 },
+  iconBtn: { width: hit, height: hit, borderRadius: hit / 2, alignItems: 'center', justifyContent: 'center' },
+  btn: {
+    minHeight: 52, borderRadius: radius.md, borderWidth: 1, flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'center', gap: 8, paddingHorizontal: 16,
+  },
+  chip: {
+    minHeight: hit, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: ui.fieldBorder,
+    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
+  },
+  segmented: { flexDirection: 'row', backgroundColor: ui.track, borderRadius: radius.md, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 44, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  input: {
+    minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: ui.fieldBorder, backgroundColor: colors.surface,
+    paddingHorizontal: 16, fontSize: 16, color: colors.ink, fontFamily: fonts.body,
+  },
+  optionRow: { minHeight: hit + 4, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  scrim: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 12 },
+  card: { backgroundColor: ui.card, borderRadius: radius.lg, padding: 16 },
+  track: { height: 12, borderRadius: 6, backgroundColor: ui.track, overflow: 'hidden' },
+  snack: {
+    position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: colors.ink, borderRadius: radius.md,
+    paddingLeft: 16, paddingRight: 4, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8,
+  },
+});

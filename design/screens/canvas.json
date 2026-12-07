@@ -1,0 +1,1084 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "EmptyHome.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: home, no data", "w": 390, "x": 0, "y": 24100},
+    "EmptySearch.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no search results", "w": 390, "x": 470, "y": 24100},
+    "EmptyFilter.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: filters match nothing", "w": 390, "x": 940, "y": 24100},
+    "EmptyBudgets.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no budgets", "w": 390, "x": 1410, "y": 24100},
+    "EmptySummaries.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no spending this month", "w": 390, "x": 1880, "y": 24100},
+    "EmptyCategory.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: category with no spending", "w": 390, "x": 2350, "y": 24100},
+    "EmptyRecurring.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no recurring rules", "w": 390, "x": 2820, "y": 24100},
+    "EmptyReceipts.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no receipts", "w": 390, "x": 3290, "y": 24100},
+    "EmptyChat.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: new chat", "w": 390, "x": 0, "y": 25324},
+    "EmptyChatSessions.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: no chats", "w": 390, "x": 470, "y": 25324},
+    "EmptyWallet.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: wallet inbox, all caught up", "w": 390, "x": 940, "y": 25324},
+    "EmptyNotConverted.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: nothing unconverted", "w": 390, "x": 1410, "y": 25324},
+    "EmptyOffline.dc.html": {"h": 844, "is_interactive": true, "title": "Empty: needs internet", "w": 390, "x": 1880, "y": 25324},
+    "LoadHome.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: home skeleton", "w": 390, "x": 2350, "y": 25324},
+    "LoadTransactions.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: transactions skeleton", "w": 390, "x": 2820, "y": 25324},
+    "LoadBudgets.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: budgets skeleton", "w": 390, "x": 3290, "y": 25324},
+    "LoadSummaries.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: summaries skeleton", "w": 390, "x": 0, "y": 26548},
+    "LoadChat.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: Finny is typing", "w": 390, "x": 470, "y": 26548},
+    "LoadChatAi.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: AI mode thinking", "w": 390, "x": 940, "y": 26548},
+    "LoadSync.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: syncing", "w": 390, "x": 1410, "y": 26548},
+    "LoadRates.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: refreshing rates", "w": 390, "x": 1880, "y": 26548},
+    "LoadReceiptPhoto.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: receipt photo download", "w": 390, "x": 2350, "y": 26548},
+    "LoadPasskey.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: passkey check", "w": 390, "x": 2820, "y": 26548},
+    "ComponentStates.dc.html": {"h": 844, "is_interactive": true, "title": "Loading: buttons, inputs, refresh", "w": 390, "x": 3290, "y": 26548},
+    "OfflineInfo.dc.html": {"h": 844, "is_interactive": true, "title": "Offline: what works", "w": 390, "x": 470, "y": 5532},
+    "ChatModeA.dc.html": {"h": 844, "is_interactive": true, "title": "Mode option A: toggle in the message bar", "w": 390, "x": 470, "y": 11652},
+    "ChatModeB.dc.html": {"h": 844, "is_interactive": true, "title": "Mode option B: intro message, no label", "w": 390, "x": 940, "y": 11652},
+    "ChatModeC.dc.html": {"h": 844, "is_interactive": true, "title": "Mode option C: switch in the header", "w": 390, "x": 1410, "y": 11652},
+    "AccountForm.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Account form",
+      "w": 390,
+      "x": 2820,
+      "y": 6756
+    },
+    "Accounts.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Accounts",
+      "w": 390,
+      "x": 2350,
+      "y": 6756
+    },
+    "AddForeign.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Foreign currency expense",
+      "w": 390,
+      "x": 1880,
+      "y": 14100
+    },
+    "AddTransaction.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Add or edit transaction",
+      "w": 390,
+      "x": 2820,
+      "y": 4308
+    },
+    "AddTransfer.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Add transfer between accounts",
+      "w": 390,
+      "x": 0,
+      "y": 7980
+    },
+    "AiFallback.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "AI unavailable, keyword fallback",
+      "w": 390,
+      "x": 0,
+      "y": 11652
+    },
+    "AiSetup.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "AI mode download",
+      "w": 390,
+      "x": 3290,
+      "y": 10428
+    },
+    "AnalyticsConsent.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Analytics consent (off by default)",
+      "w": 390,
+      "x": 2820,
+      "y": 1860
+    },
+    "BackupExport.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Backup and export",
+      "w": 390,
+      "x": 470,
+      "y": 18996
+    },
+    "BackupNudge.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Backup warning (local mode)",
+      "w": 390,
+      "x": 2350,
+      "y": 1860
+    },
+    "Budgets.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Budgets",
+      "w": 390,
+      "x": 0,
+      "y": 6756
+    },
+    "CatchUpPrompt.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Behind on a rule",
+      "w": 390,
+      "x": 1880,
+      "y": 7980
+    },
+    "Categories.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Categories",
+      "w": 390,
+      "x": 1410,
+      "y": 6756
+    },
+    "CategoryDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Category detail",
+      "w": 390,
+      "x": 940,
+      "y": 6756
+    },
+    "Chat.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat, keyword mode",
+      "w": 390,
+      "x": 0,
+      "y": 10428
+    },
+    "ChatDelete.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat: confirm delete",
+      "w": 390,
+      "x": 1410,
+      "y": 10428
+    },
+    "ChatDraft.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat: follow-up and draft",
+      "w": 390,
+      "x": 470,
+      "y": 10428
+    },
+    "ChatHelp.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat: no match and examples",
+      "w": 390,
+      "x": 940,
+      "y": 10428
+    },
+    "ChatLocked.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat locked on new device",
+      "w": 390,
+      "x": 2820,
+      "y": 10428
+    },
+    "ChatNew.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "New chat and private chat",
+      "w": 390,
+      "x": 2350,
+      "y": 10428
+    },
+    "ChatPrivacy.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat privacy",
+      "w": 390,
+      "x": 2820,
+      "y": 16548
+    },
+    "ChatSessions.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Chat sessions",
+      "w": 390,
+      "x": 1880,
+      "y": 10428
+    },
+    "ChatSyncOff.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Turn off chat sync",
+      "w": 390,
+      "x": 3290,
+      "y": 16548
+    },
+    "ChooseMode.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Choose local or account mode",
+      "w": 390,
+      "x": 470,
+      "y": 1860
+    },
+    "ClockConflict.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Clock warning and replaced change",
+      "w": 390,
+      "x": 470,
+      "y": 16548
+    },
+    "ConflictDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Replaced change detail",
+      "w": 390,
+      "x": 940,
+      "y": 16548
+    },
+    "CreateAccount.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Create account with passkey",
+      "w": 390,
+      "x": 940,
+      "y": 3084
+    },
+    "CreatePin.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Create PIN",
+      "w": 390,
+      "x": 1880,
+      "y": 1860
+    },
+    "CurrencyLanguage.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Currency, language, first account",
+      "w": 390,
+      "x": 3290,
+      "y": 1860
+    },
+    "CurrencySettings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Currency and rates settings",
+      "w": 390,
+      "x": 0,
+      "y": 14100
+    },
+    "DbRecovery.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Failed update: export first",
+      "w": 390,
+      "x": 3290,
+      "y": 18996
+    },
+    "DesktopChat.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Desktop: chat + detail panel",
+      "w": 1440,
+      "x": 1520,
+      "y": 21780
+    },
+    "DesktopHome.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Desktop: home",
+      "w": 1440,
+      "x": 1800,
+      "y": 20220
+    },
+    "DesktopTransactions.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Desktop: transactions + detail",
+      "w": 1440,
+      "x": 0,
+      "y": 21780
+    },
+    "DeviceApprove.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Approve a device",
+      "w": 390,
+      "x": 1880,
+      "y": 16548
+    },
+    "Devices.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Devices",
+      "w": 390,
+      "x": 1410,
+      "y": 16548
+    },
+    "DueConfirm.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Confirm a due bill",
+      "w": 390,
+      "x": 940,
+      "y": 7980
+    },
+    "DuplicateConfirm.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Duplicate confirmation",
+      "w": 390,
+      "x": 3290,
+      "y": 4308
+    },
+    "EditCategory.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Edit category",
+      "w": 390,
+      "x": 1880,
+      "y": 6756
+    },
+    "EnterPin.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Enter PIN",
+      "w": 390,
+      "x": 470,
+      "y": 15324
+    },
+    "ErrorBoundary.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Error boundary",
+      "w": 390,
+      "x": 2820,
+      "y": 18996
+    },
+    "FirstRecord.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "First record and sample data",
+      "w": 390,
+      "x": 470,
+      "y": 3084
+    },
+    "ForgotPin.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Forgot PIN options",
+      "w": 390,
+      "x": 1410,
+      "y": 15324
+    },
+    "Home.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Home",
+      "w": 390,
+      "x": 0,
+      "y": 4308
+    },
+    "HomeOffline.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Home, offline with pending sync",
+      "w": 390,
+      "x": 470,
+      "y": 4308
+    },
+    "ImportPreview.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Import preview",
+      "w": 390,
+      "x": 940,
+      "y": 18996
+    },
+    "LockChoice.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Lock: biometrics and PIN",
+      "w": 390,
+      "x": 1410,
+      "y": 1860
+    },
+    "LockScreen.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Lock screen",
+      "w": 390,
+      "x": 0,
+      "y": 15324
+    },
+    "Main.dc.html": {
+      "h": 900,
+      "title": "Sign in: desktop",
+      "w": 1440,
+      "x": 0,
+      "y": 300
+    },
+    "MakeRecurringSheet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Make this recurring",
+      "w": 390,
+      "x": 2350,
+      "y": 7980
+    },
+    "ManualRate.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Manual rate",
+      "w": 390,
+      "x": 940,
+      "y": 14100
+    },
+    "MergeReplace.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Merge or replace local data",
+      "w": 390,
+      "x": 1880,
+      "y": 3084
+    },
+    "Mobile.dc.html": {
+      "h": 844,
+      "title": "Sign in: mobile",
+      "w": 390,
+      "x": 2420,
+      "y": 300
+    },
+    "NewRule.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "New recurring rule",
+      "w": 390,
+      "x": 1410,
+      "y": 7980
+    },
+    "NotConverted.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Items not converted",
+      "w": 390,
+      "x": 1410,
+      "y": 14100
+    },
+    "Paywall.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Paywall",
+      "w": 390,
+      "x": 1880,
+      "y": 18996
+    },
+    "PlanBilling.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Plan and billing",
+      "w": 390,
+      "x": 2350,
+      "y": 18996
+    },
+    "PreviousInstall.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Previous install found (iOS)",
+      "w": 390,
+      "x": 940,
+      "y": 1860
+    },
+    "Privacy.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Privacy and analytics",
+      "w": 390,
+      "x": 1410,
+      "y": 18996
+    },
+    "RatesSheet.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Rates used sheet",
+      "w": 390,
+      "x": 470,
+      "y": 14100
+    },
+    "ReceiptDuplicate.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Duplicate receipt warning",
+      "w": 390,
+      "x": 1410,
+      "y": 9204
+    },
+    "ReceiptFailed.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Couldn’t read receipt",
+      "w": 390,
+      "x": 1880,
+      "y": 9204
+    },
+    "ReceiptNotOnDevice.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Photo not on this device",
+      "w": 390,
+      "x": 2820,
+      "y": 9204
+    },
+    "ReceiptProcessing.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Reading receipt",
+      "w": 390,
+      "x": 470,
+      "y": 9204
+    },
+    "ReceiptReview.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Review and confirm",
+      "w": 390,
+      "x": 940,
+      "y": 9204
+    },
+    "ReceiptScan.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Scan receipt",
+      "w": 390,
+      "x": 0,
+      "y": 9204
+    },
+    "ReceiptSync.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Receipt photo sync",
+      "w": 390,
+      "x": 0,
+      "y": 17772
+    },
+    "Receipts.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Receipts list and photo status",
+      "w": 390,
+      "x": 2350,
+      "y": 9204
+    },
+    "RecoveryKey.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Recovery key",
+      "w": 390,
+      "x": 2350,
+      "y": 16548
+    },
+    "RecurringList.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Recurring: due and upcoming",
+      "w": 390,
+      "x": 470,
+      "y": 7980
+    },
+    "RestoreFound.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Restore existing records",
+      "w": 390,
+      "x": 1410,
+      "y": 3084
+    },
+    "SecuritySettings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Lock and security settings",
+      "w": 390,
+      "x": 1880,
+      "y": 15324
+    },
+    "SetBudget.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Set budget",
+      "w": 390,
+      "x": 470,
+      "y": 6756
+    },
+    "Settings.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Settings",
+      "w": 390,
+      "x": 0,
+      "y": 18996
+    },
+    "SignOutChoice.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Sign out: keep or wipe",
+      "w": 390,
+      "x": 2350,
+      "y": 3084
+    },
+    "Summaries.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Summaries",
+      "w": 390,
+      "x": 3290,
+      "y": 6756
+    },
+    "SyncStatus.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Sync status",
+      "w": 390,
+      "x": 0,
+      "y": 16548
+    },
+    "Tablet.dc.html": {
+      "h": 1180,
+      "title": "Sign in: tablet",
+      "w": 820,
+      "x": 1520,
+      "y": 300
+    },
+    "TabletChat.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Tablet: chat",
+      "w": 820,
+      "x": 900,
+      "y": 20220
+    },
+    "TabletHome.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Tablet: home",
+      "w": 820,
+      "x": 0,
+      "y": 20220
+    },
+    "TransactionDeleted.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Deleted with undo",
+      "w": 390,
+      "x": 1880,
+      "y": 4308
+    },
+    "TransactionDetail.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Transaction detail",
+      "w": 390,
+      "x": 2350,
+      "y": 4308
+    },
+    "Transactions.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Transactions list",
+      "w": 390,
+      "x": 940,
+      "y": 4308
+    },
+    "TransactionsEmpty.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Empty state",
+      "w": 390,
+      "x": 0,
+      "y": 5532
+    },
+    "TransactionsFilter.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Transaction filters",
+      "w": 390,
+      "x": 1410,
+      "y": 4308
+    },
+    "Walkthrough.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Walkthrough",
+      "w": 390,
+      "x": 0,
+      "y": 3084
+    },
+    "WalletCardMap.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Map card to account",
+      "w": 390,
+      "x": 940,
+      "y": 12876
+    },
+    "WalletHealth.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Capture health hint",
+      "w": 390,
+      "x": 2350,
+      "y": 12876
+    },
+    "WalletInbox.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Wallet payments inbox",
+      "w": 390,
+      "x": 0,
+      "y": 12876
+    },
+    "WalletReview.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Review wallet payment",
+      "w": 390,
+      "x": 470,
+      "y": 12876
+    },
+    "WalletSetupAndroid.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Android notification setup",
+      "w": 390,
+      "x": 1880,
+      "y": 12876
+    },
+    "WalletSetupIos.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "iOS Shortcuts setup",
+      "w": 390,
+      "x": 1410,
+      "y": 12876
+    },
+    "Welcome.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Welcome",
+      "w": 390,
+      "x": 0,
+      "y": 1860
+    },
+    "WrongPin.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Wrong PIN, delay",
+      "w": 390,
+      "x": 940,
+      "y": 15324
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-15T16:50:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t_s0",
+    "t_s1",
+    "t_s2",
+    "t_s3",
+    "t_s3_4",
+    "t_s4",
+    "t_s5",
+    "t_s6",
+    "t_s7",
+    "t_s7_9",
+    "t_s8",
+    "t_s9",
+    "t_s10",
+    "t_s11",
+    "t_s11_14",
+    "t_s12",
+    "t_s13",
+    "t_s13_17"
+  ],
+  "notes": {
+    "t_s14": {"kind": "title1", "maxW": 3800, "text": "Empty and loading states", "w": 240, "x": 0, "y": 23850},
+    "t_s0": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Sign in (passkey-first)",
+      "w": 240,
+      "x": 0,
+      "y": 50
+    },
+    "t_s1": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "First launch: mode, lock, PIN, backup, consent, currency",
+      "w": 240,
+      "x": 0,
+      "y": 1610
+    },
+    "t_s10": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Lock and security",
+      "w": 240,
+      "x": 0,
+      "y": 15074
+    },
+    "t_s11": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Sync, devices and privacy",
+      "w": 240,
+      "x": 0,
+      "y": 16298
+    },
+    "t_s11_14": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Sync, devices and privacy (cont.)",
+      "w": 240,
+      "x": 0,
+      "y": 17522
+    },
+    "t_s12": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Settings, backup, billing and errors",
+      "w": 240,
+      "x": 0,
+      "y": 18746
+    },
+    "t_s13": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Tablet and desktop",
+      "w": 240,
+      "x": 0,
+      "y": 19970
+    },
+    "t_s13_17": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Tablet and desktop (cont.)",
+      "w": 240,
+      "x": 0,
+      "y": 21530
+    },
+    "t_s2": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Walkthrough and account: sample data, passkey sign-up, merge or replace, sign-out",
+      "w": 240,
+      "x": 0,
+      "y": 2834
+    },
+    "t_s3": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Home and transactions",
+      "w": 240,
+      "x": 0,
+      "y": 4058
+    },
+    "t_s3_4": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Home and transactions (cont.)",
+      "w": 240,
+      "x": 0,
+      "y": 5282
+    },
+    "t_s4": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Budgets, categories, accounts and summaries",
+      "w": 240,
+      "x": 0,
+      "y": 6506
+    },
+    "t_s5": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Transfers and recurring transactions",
+      "w": 240,
+      "x": 0,
+      "y": 7730
+    },
+    "t_s6": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Receipts: scan, review, status",
+      "w": 240,
+      "x": 0,
+      "y": 8954
+    },
+    "t_s7": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Chat: keyword mode, drafts, sessions, AI mode",
+      "w": 240,
+      "x": 0,
+      "y": 10178
+    },
+    "t_s7_9": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Chat: keyword mode, drafts, sessions, AI mode (cont.)",
+      "w": 240,
+      "x": 0,
+      "y": 11402
+    },
+    "t_s8": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Wallet payment capture",
+      "w": 240,
+      "x": 0,
+      "y": 12626
+    },
+    "t_s9": {
+      "kind": "title1",
+      "maxW": 3800,
+      "text": "Multi-currency and exchange rates",
+      "w": 240,
+      "x": 0,
+      "y": 13850
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Tablet.dc.html",
+    "Mobile.dc.html",
+    "Welcome.dc.html",
+    "ChooseMode.dc.html",
+    "PreviousInstall.dc.html",
+    "LockChoice.dc.html",
+    "CreatePin.dc.html",
+    "BackupNudge.dc.html",
+    "AnalyticsConsent.dc.html",
+    "CurrencyLanguage.dc.html",
+    "Walkthrough.dc.html",
+    "FirstRecord.dc.html",
+    "CreateAccount.dc.html",
+    "RestoreFound.dc.html",
+    "MergeReplace.dc.html",
+    "SignOutChoice.dc.html",
+    "Home.dc.html",
+    "HomeOffline.dc.html",
+    "OfflineInfo.dc.html",
+    "Transactions.dc.html",
+    "TransactionsFilter.dc.html",
+    "TransactionDeleted.dc.html",
+    "TransactionDetail.dc.html",
+    "AddTransaction.dc.html",
+    "DuplicateConfirm.dc.html",
+    "TransactionsEmpty.dc.html",
+    "Budgets.dc.html",
+    "SetBudget.dc.html",
+    "CategoryDetail.dc.html",
+    "Categories.dc.html",
+    "EditCategory.dc.html",
+    "Accounts.dc.html",
+    "AccountForm.dc.html",
+    "Summaries.dc.html",
+    "AddTransfer.dc.html",
+    "RecurringList.dc.html",
+    "DueConfirm.dc.html",
+    "NewRule.dc.html",
+    "CatchUpPrompt.dc.html",
+    "MakeRecurringSheet.dc.html",
+    "ReceiptScan.dc.html",
+    "ReceiptProcessing.dc.html",
+    "ReceiptReview.dc.html",
+    "ReceiptDuplicate.dc.html",
+    "ReceiptFailed.dc.html",
+    "Receipts.dc.html",
+    "ReceiptNotOnDevice.dc.html",
+    "Chat.dc.html",
+    "ChatDraft.dc.html",
+    "ChatHelp.dc.html",
+    "ChatDelete.dc.html",
+    "ChatSessions.dc.html",
+    "ChatNew.dc.html",
+    "ChatLocked.dc.html",
+    "AiSetup.dc.html",
+    "AiFallback.dc.html",
+    "ChatModeA.dc.html",
+    "ChatModeB.dc.html",
+    "ChatModeC.dc.html",
+    "WalletInbox.dc.html",
+    "WalletReview.dc.html",
+    "WalletCardMap.dc.html",
+    "WalletSetupIos.dc.html",
+    "WalletSetupAndroid.dc.html",
+    "WalletHealth.dc.html",
+    "CurrencySettings.dc.html",
+    "RatesSheet.dc.html",
+    "ManualRate.dc.html",
+    "NotConverted.dc.html",
+    "AddForeign.dc.html",
+    "LockScreen.dc.html",
+    "EnterPin.dc.html",
+    "WrongPin.dc.html",
+    "ForgotPin.dc.html",
+    "SecuritySettings.dc.html",
+    "SyncStatus.dc.html",
+    "ClockConflict.dc.html",
+    "ConflictDetail.dc.html",
+    "Devices.dc.html",
+    "DeviceApprove.dc.html",
+    "RecoveryKey.dc.html",
+    "ChatPrivacy.dc.html",
+    "ChatSyncOff.dc.html",
+    "ReceiptSync.dc.html",
+    "Settings.dc.html",
+    "BackupExport.dc.html",
+    "ImportPreview.dc.html",
+    "Privacy.dc.html",
+    "Paywall.dc.html",
+    "PlanBilling.dc.html",
+    "ErrorBoundary.dc.html",
+    "DbRecovery.dc.html",
+    "TabletHome.dc.html",
+    "TabletChat.dc.html",
+    "DesktopHome.dc.html",
+    "DesktopTransactions.dc.html",
+    "DesktopChat.dc.html",
+    "EmptyHome.dc.html",
+    "EmptySearch.dc.html",
+    "EmptyFilter.dc.html",
+    "EmptyBudgets.dc.html",
+    "EmptySummaries.dc.html",
+    "EmptyCategory.dc.html",
+    "EmptyRecurring.dc.html",
+    "EmptyReceipts.dc.html",
+    "EmptyChat.dc.html",
+    "EmptyChatSessions.dc.html",
+    "EmptyWallet.dc.html",
+    "EmptyNotConverted.dc.html",
+    "EmptyOffline.dc.html",
+    "LoadHome.dc.html",
+    "LoadTransactions.dc.html",
+    "LoadBudgets.dc.html",
+    "LoadSummaries.dc.html",
+    "LoadChat.dc.html",
+    "LoadChatAi.dc.html",
+    "LoadSync.dc.html",
+    "LoadRates.dc.html",
+    "LoadReceiptPhoto.dc.html",
+    "LoadPasskey.dc.html",
+    "ComponentStates.dc.html"
+  ],
+  "pages": [],
+  "title": "Finny – All App Screens"
+}

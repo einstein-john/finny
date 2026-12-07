@@ -1,0 +1,79 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { AppText, Button, palette } from '../components';
+import { bootstrapApp, type BootstrapResult } from './bootstrap';
+import { LockGateProvider } from './LockGateProvider';
+import { SecurityProvider } from './SecurityProvider';
+import { ServicesProvider } from './ServicesProvider';
+
+interface AppReset {
+  /** Erases all local data (db, key, PIN) and restarts the bootstrap, which lands in onboarding. Throws if erasing failed. */
+  eraseLocalDataAndRestart: () => Promise<void>;
+}
+const AppResetContext = createContext<AppReset | null>(null);
+
+export function useAppReset(): AppReset {
+  const v = useContext(AppResetContext);
+  if (!v) throw new Error('useAppReset must be used inside <AppBootstrap>');
+  return v;
+}
+
+type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: BootstrapResult };
+
+/** Runs the bootstrap sequence and mounts the providers. Errors are shown generically (no internals, no key material). */
+export function AppBootstrap({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setState({ status: 'loading' });
+    bootstrapApp().then(
+      (value) => { if (!cancelled) setState({ status: 'ready', value }); },
+      () => { if (!cancelled) setState({ status: 'error' }); }, // deliberately drops the error: it may reference storage details
+    );
+    return () => { cancelled = true; };
+  }, [attempt]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const eraseFn = state.status === 'ready' ? state.value.eraseLocalData : null;
+  const reset = useMemo<AppReset>(
+    () => ({
+      eraseLocalDataAndRestart: async () => {
+        if (!eraseFn) throw new Error('Not ready');
+        await eraseFn();
+        setAttempt((n) => n + 1);
+      },
+    }),
+    [eraseFn],
+  );
+
+  if (state.status === 'loading') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.deep, gap: 16 }} accessible accessibilityLabel="Opening Finny" accessibilityLiveRegion="polite">
+        <ActivityIndicator size="large" color="#FFFFFF" />
+        <AppText variant="body" tone="onDarkMuted">Opening Finny...</AppText>
+      </View>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FFFFFF' }} accessibilityRole="alert">
+        <AppText variant="title">Finny could not open</AppText>
+        <AppText variant="body" tone="muted">
+          Something went wrong while opening your data on this device. Your data has not been changed. Try again, and if it keeps happening, restart the app.
+        </AppText>
+        <Button label="Try again" onPress={retry} />
+      </View>
+    );
+  }
+  return (
+    <AppResetContext.Provider value={reset}>
+      <SecurityProvider security={state.value.security}>
+        <ServicesProvider services={state.value.services}>
+          <LockGateProvider>{children}</LockGateProvider>
+        </ServicesProvider>
+      </SecurityProvider>
+    </AppResetContext.Provider>
+  );
+}

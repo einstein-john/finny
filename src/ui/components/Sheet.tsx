@@ -1,0 +1,68 @@
+import React from 'react';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppText } from './AppText';
+import { Icon } from './Icon';
+import { palette } from './palette';
+
+export interface SheetProps {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+/** Bottom sheet. Scrim tap, hardware back and the Close button all dismiss. */
+export function Sheet({ visible, title, onClose, children }: SheetProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(15,61,46,0.45)' }} />
+        <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 56 }}>
+            <AppText variant="heading" accessibilityRole="header" style={{ flex: 1 }}>{title}</AppText>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Icon name="close" size={18} color={palette.textMuted} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export interface SheetOption<T extends string> { value: T; label: string; description?: string }
+
+/** Single-choice list for a Sheet. Selected state is shown with a check mark AND selected accessibility state. */
+export function SheetOptions<T extends string>({ options, selected, onSelect }: { options: SheetOption<T>[]; selected: T | null; onSelect: (v: T) => void }) {
+  return (
+    <View>
+      {options.map((o) => {
+        const isSel = o.value === selected;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onSelect(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isSel }}
+            accessibilityLabel={o.label}
+            style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong" style={isSel ? { fontWeight: '700' } : undefined}>{o.label}</AppText>
+              {o.description ? <AppText variant="caption" tone="muted">{o.description}</AppText> : null}
+            </View>
+            {isSel ? <Icon name="check" size={20} color={palette.deep} /> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finny – Sign in: desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',system-ui,sans-serif}
+a{color:#15803D}a:hover{color:#166534}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid #15803D;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;display:grid;grid-template-columns:1fr 1fr;font-family:'Inter',system-ui,sans-serif;background:#FFFFFF;color:{{ink}}"><div style="position:relative;overflow:hidden;background:{{ink}};display:flex;flex-direction:column;justify-content:space-between;padding:56px;box-sizing:border-box;color:#fff"><div style="position:relative"><div style="display:flex;align-items:center;gap:10px"><svg width="44" height="44" viewBox="0 0 40 40" role="img" aria-label="Finny logo"><rect width="40" height="40" rx="10" fill="#15803D"/><path d="M12 28V22M20 28V16M28 28V10" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/></svg><span style="font-family:'Inter',system-ui,sans-serif;font-weight:600;font-size:26px;color:#fff;letter-spacing:-0.01em">Finny</span></div></div><div style="position:relative;max-width:420px"><h2 style="margin:0;font-family:'Inter',system-ui,sans-serif;font-size:44px;line-height:1.08;letter-spacing:-0.02em">Your budget, in a chat.</h2><p style="margin:14px 0 0;color:#B7D3C5;font-size:17px;line-height:1.5">Type it, scan it or tap it. Your data stays on your device unless you choose to sync.</p></div></div><div style="display:flex;align-items:center;justify-content:center;padding:48px"><div style="display:flex;flex-direction:column;gap:14px;width:100%;max-width:360px"><h1 style="margin:0;font-family:'Inter',system-ui,sans-serif;font-weight:600;font-size:30px;line-height:1.15;letter-spacing:-0.02em;color:{{ink}}">Welcome back</h1><p style="margin:0;font-size:15px;line-height:1.5;color:#4A5A52;">Sign in with a passkey. No password needed.</p><a href="Home.dc.html" style="height:54px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:16px;font-weight:600;padding:0 16px;background:{{primary}};color:#fff;border:0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg>Sign in with passkey</a><div style="display:flex;align-items:center;gap:12px;color:#4A5A52;font-size:13px"><span style="flex:1;height:1px;background:#EEF1EE"></span>or<span style="flex:1;height:1px;background:#EEF1EE"></span></div><a href="CreateAccount.dc.html" style="height:52px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:16px;font-weight:600;padding:0 16px;background:#fff;color:{{ink}};border:1px solid #7F9087;">Create an account</a><a href="Welcome.dc.html" style="height:48px;box-sizing:border-box;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:16px;font-weight:600;padding:0 16px;background:transparent;color:{{ink}};border:0;">Continue without an account</a><p style="margin:0;font-size:13px;line-height:1.5;color:#4A5A52;">First sign-in needs internet. After that, Finny works offline.</p></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"primary":{"editor":"color","default":"#15803D","options":["#15803D","#0369A1","#6D28D9","#C2410C","#374151"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const T = {
+'#15803d': ['#0F3D2E', '#F5B93B', '#166534'],
+'#0369a1': ['#0C2A44', '#FBBF24', '#075985'],
+'#6d28d9': ['#2E1065', '#FBBF24', '#5B21B6'],
+'#c2410c': ['#431407', '#FCD34D', '#9A3412'],
+'#374151': ['#111827', '#34D399', '#1F2937']
+};
+const p = (this.props.primary ?? '#15803D');
+const k = T[String(p).toLowerCase()] || ['#10201A', '#F5B93B', p];
+const h = String(p).replace('#', '');
+const c = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) || 0);
+const tint = '#' + c.map(v => Math.round(v + (255 - v) * 0.92).toString(16).padStart(2, '0')).join('');
+return { primary: p, ink: k[0], accent: k[1], dark: k[2], tint };
+}
+}
+</script>
+</body>
+</html>
