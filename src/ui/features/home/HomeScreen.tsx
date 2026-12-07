@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { colors, fonts } from '../../theme';
 import { PendingRecurringBanner } from '../recurring';
 import { TransactionRow, useBaseData } from '../shared/base';
@@ -13,6 +14,7 @@ import { Btn, Card, EmptyState, ErrorNotice, Header, Page, ProgressBar, Skeleton
 
 export function HomeScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const base = baseQ.data;
@@ -38,17 +40,17 @@ export function HomeScreen() {
 
   return (
     <Page>
-      <Header title="Home" large />
+      <Header title={t('home.title')} large />
       <View style={{ paddingHorizontal: 20 }}><PendingRecurringBanner /></View>
       {err ? (
         <ErrorNotice message={err} onRetry={() => { q.reload(); baseQ.reload(); }} />
       ) : !data || !base ? (
         <View style={{ paddingHorizontal: 20 }}><Skeleton height={150} /><Skeleton height={80} /><Skeleton /></View>
       ) : !data.anyTx ? (
-        <EmptyState title="Nothing here yet" body="Add your first record and your month will show up here.">
-          <Btn title="Type it in chat" onPress={() => router.push('/chat')} />
-          <Btn title="Scan a receipt" kind="secondary" onPress={() => router.push('/receipt/scan')} />
-          <Btn title="Add manually" kind="secondary" onPress={goAdd} />
+        <EmptyState title={t('home.empty.title')} body={t('home.empty.body')}>
+          <Btn title={t('home.empty.chat')} onPress={() => router.push('/chat')} />
+          <Btn title={t('home.empty.scan')} kind="secondary" onPress={() => router.push('/receipt/scan')} />
+          <Btn title={t('home.empty.manual')} kind="secondary" onPress={goAdd} />
         </EmptyState>
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 14 }}>
@@ -56,32 +58,32 @@ export function HomeScreen() {
             {data.overall ? (
               <>
                 <T v="caption" style={{ color: '#4A5A52' }}>
-                  {data.overall.overBudget ? `Over budget in ${monthName(month)}` : `Remaining in ${monthName(month)}`}
+                  {t(data.overall.overBudget ? 'home.over.label' : 'home.remaining.label', { month: monthName(month) })}
                 </T>
                 <T
                   style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8, color: data.overall.overBudget ? colors.danger : colors.ink }}
                   accessibilityLabel={data.overall.overBudget
-                    ? `Over budget by ${money(-data.overall.remainingMinor, budgetCur)}`
-                    : `${money(data.overall.remainingMinor, budgetCur)} remaining`}
+                    ? t('home.over.a11y', { amount: money(-data.overall.remainingMinor, budgetCur) })
+                    : t('home.remaining.a11y', { amount: money(data.overall.remainingMinor, budgetCur) })}
                 >
                   {data.overall.overBudget ? `−${money(-data.overall.remainingMinor, budgetCur)}` : money(data.overall.remainingMinor, budgetCur)}
                 </T>
                 <ProgressBar
                   over={data.overall.overBudget}
                   percent={percentOf(data.overall.spentMinor, data.overall.budget.amountMinor)}
-                  label={`${percentOf(data.overall.spentMinor, data.overall.budget.amountMinor)} percent of overall budget used`}
+                  label={t('home.progress.a11y', { percent: percentOf(data.overall.spentMinor, data.overall.budget.amountMinor) })}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T v="caption">{`Spent ${money(data.overall.spentMinor, budgetCur)}`}</T>
-                  <T v="small">{`Budget ${money(data.overall.budget.amountMinor, budgetCur)}`}</T>
+                  <T v="caption">{t('home.spent', { amount: money(data.overall.spentMinor, budgetCur) })}</T>
+                  <T v="small">{t('home.budget', { amount: money(data.overall.budget.amountMinor, budgetCur) })}</T>
                 </View>
               </>
             ) : (
               <>
-                <T v="caption" style={{ color: '#4A5A52' }}>{`Spent in ${monthName(month)}`}</T>
+                <T v="caption" style={{ color: '#4A5A52' }}>{t('home.spentIn', { month: monthName(month) })}</T>
                 <T style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 }}>{money(data.totals.expenseMinor, reporting)}</T>
-                <T v="small">Set an overall monthly budget to see what&apos;s left.</T>
-                <Btn title="Set a budget" kind="secondary" onPress={() => router.push('/budget/set')} />
+                <T v="small">{t('home.setBudget.hint')}</T>
+                <Btn title={t('home.setBudget.action')} kind="secondary" onPress={() => router.push('/budget/set')} />
               </>
             )}
           </Card>
@@ -91,23 +93,23 @@ export function HomeScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
-              <T v="caption" style={{ color: '#4A5A52' }}>{'↓ Income'}</T>
+              <T v="caption" style={{ color: '#4A5A52' }}>{t('home.income')}</T>
               <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.incomeMinor, reporting)}</T>
             </Card>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
-              <T v="caption" style={{ color: '#4A5A52' }}>{'↑ Expenses'}</T>
+              <T v="caption" style={{ color: '#4A5A52' }}>{t('home.expenses')}</T>
               <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.expenseMinor, reporting)}</T>
             </Card>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Btn title="Scan" kind="secondary" icon={'▣'} onPress={() => router.push('/receipt/scan')} /></View>
-            <View style={{ flex: 1 }}><Btn title="Ask Finny" kind="secondary" icon={'✎'} onPress={() => router.push('/chat')} /></View>
+            <View style={{ flex: 1 }}><Btn title={t('home.scan')} kind="secondary" icon={'▣'} onPress={() => router.push('/receipt/scan')} /></View>
+            <View style={{ flex: 1 }}><Btn title={t('home.askFinny')} kind="secondary" icon={'✎'} onPress={() => router.push('/chat')} /></View>
           </View>
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <T v="h2" accessibilityRole="header" style={{ flex: 1, fontSize: 15 }}>Recent</T>
-              <Pressable accessibilityRole="link" accessibilityLabel="See all transactions" onPress={() => router.push('/transactions')} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <T v="bodyMedium" style={{ color: colors.primaryDark, fontFamily: fonts.bodySemi, fontSize: 14 }}>See all</T>
+              <T v="h2" accessibilityRole="header" style={{ flex: 1, fontSize: 15 }}>{t('home.recent')}</T>
+              <Pressable accessibilityRole="link" accessibilityLabel={t('home.seeAll.a11y')} onPress={() => router.push('/transactions')} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T v="bodyMedium" style={{ color: colors.primaryDark, fontFamily: fonts.bodySemi, fontSize: 14 }}>{t('home.seeAll')}</T>
               </Pressable>
             </View>
             {data.recent.map((tx) => (
@@ -115,10 +117,10 @@ export function HomeScreen() {
             ))}
           </View>
           <Pressable
-            accessibilityRole="link" accessibilityLabel="Open summaries" onPress={() => router.push('/summaries')}
+            accessibilityRole="link" accessibilityLabel={t('home.summaries.a11y')} onPress={() => router.push('/summaries')}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <T v="bodyMedium" style={{ color: colors.primaryDark, fontFamily: fonts.bodySemi }}>{`View ${monthName(month)} summaries ›`}</T>
+            <T v="bodyMedium" style={{ color: colors.primaryDark, fontFamily: fonts.bodySemi }}>{t('home.summaries.link', { month: monthName(month) })}</T>
           </Pressable>
         </ScrollView>
       )}

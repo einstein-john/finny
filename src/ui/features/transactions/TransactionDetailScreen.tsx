@@ -2,6 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { TransactionSource } from '../../../contracts/services';
+import { useT } from '../../../i18n/react';
+import type { MessageKey } from '../../../i18n';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { longDate, money, signedMoney } from '../shared/format';
@@ -9,16 +11,17 @@ import { notifyDataChanged, setPendingUndo, useFocusData } from '../shared/refre
 import { Btn, Card, EmptyState, ErrorNotice, Header, IconButton, Page, T } from '../shared/ui';
 import { colors, fonts } from '../../theme';
 
-const SOURCE_LABEL: Record<TransactionSource, string> = {
-  manual: 'Added by hand',
-  chat_keyword: 'Added in chat',
-  chat_llm: 'Added in chat',
-  receipt_ocr: 'From receipt scan',
-  recurring: 'From a recurring rule',
+const SOURCE_LABEL: Record<TransactionSource, MessageKey> = {
+  manual: 'transactions.source.manual',
+  chat_keyword: 'transactions.source.chat',
+  chat_llm: 'transactions.source.chat',
+  receipt_ocr: 'transactions.source.receipt',
+  recurring: 'transactions.source.recurring',
 };
 
 export function TransactionDetailScreen({ id }: { id: string }) {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const txQ = useFocusData(() => services.transactions.get(id), [services, id]);
@@ -28,19 +31,19 @@ export function TransactionDetailScreen({ id }: { id: string }) {
   const remove = () => {
     if (!tx) return;
     services.transactions.softDelete(tx.id);
-    setPendingUndo({ id: tx.id, message: 'Transaction deleted' });
+    setPendingUndo({ id: tx.id, message: t('transactions.detail.deleted') });
     notifyDataChanged();
     router.back();
   };
 
-  if (txQ.error) return <Page><Header title="Transaction" onBack={() => router.back()} /><ErrorNotice message={txQ.error} onRetry={txQ.reload} /></Page>;
+  if (txQ.error) return <Page><Header title={t('transactions.detail.title')} onBack={() => router.back()} /><ErrorNotice message={txQ.error} onRetry={txQ.reload} /></Page>;
   if (!tx || !base) {
     return (
       <Page>
-        <Header title="Transaction" onBack={() => router.back()} />
+        <Header title={t('transactions.detail.title')} onBack={() => router.back()} />
         {txQ.loading ? null : (
-          <EmptyState title="Transaction not found" body="It may have been deleted.">
-            <Btn title="Go back" kind="secondary" onPress={() => router.back()} />
+          <EmptyState title={t('transactions.detail.notFound.title')} body={t('transactions.detail.notFound.body')}>
+            <Btn title={t('transactions.detail.goBack')} kind="secondary" onPress={() => router.back()} />
           </EmptyState>
         )}
       </Page>
@@ -48,59 +51,60 @@ export function TransactionDetailScreen({ id }: { id: string }) {
   }
 
   const isTransfer = tx.kind === 'transfer';
-  const kindWord = isTransfer ? 'Transfer' : tx.kind === 'income' ? 'Income' : 'Expense'; // i18n-pending
+  const kindWord = isTransfer ? t('shared.kind.transfer') : tx.kind === 'income' ? t('shared.kind.income') : t('shared.kind.expense');
   const amountText = signedMoney(tx.kind, tx.amountMinor, tx.currency);
   const accountCurrency = base.accountCurrency(tx.accountId) ?? tx.currency;
   const destCurrency = tx.toAccountId ? base.accountCurrency(tx.toAccountId) : undefined;
   const heading = isTransfer
-    ? `${base.accountName(tx.accountId)} → ${tx.toAccountId ? base.accountName(tx.toAccountId) : 'Unknown account'}`
+    ? t('shared.transferPair', { from: base.accountName(tx.accountId), to: tx.toAccountId ? base.accountName(tx.toAccountId) : t('shared.unknownAccount') })
     : tx.merchant || tx.note || base.categoryName(tx.categoryId);
 
   return (
     <Page scroll>
       <Header
-        title={isTransfer ? 'Transfer' : 'Transaction'} onBack={() => router.back()}
-        right={<IconButton label="Edit" glyph={'✎'} onPress={() => router.push(`/transaction/edit/${tx.id}`)} />}
+        title={isTransfer ? t('shared.kind.transfer') : t('transactions.detail.title')} onBack={() => router.back()}
+        right={<IconButton label={t('transactions.detail.edit')} glyph={'✎'} onPress={() => router.push(`/transaction/edit/${tx.id}`)} />}
       />
       <View style={{ paddingHorizontal: 20, gap: 16 }}>
         <Card style={{ alignItems: 'center', gap: 6 }}>
           <T v="h2" accessibilityRole="header">{heading}</T>
           <T
             style={{ fontSize: 36, fontFamily: fonts.display, color: tx.kind === 'income' ? colors.primaryDark : colors.ink }}
-            accessibilityLabel={`${kindWord} ${amountText}`}
+            accessibilityLabel={t('shared.kindAmount', { kind: kindWord, amount: amountText })}
           >
             {amountText}
           </T>
           {tx.accountAmountMinor !== null ? (
-            <T v="bodyMedium" accessibilityLabel={`Charged to account ${money(tx.accountAmountMinor, accountCurrency)}`}>
-              {`${money(tx.accountAmountMinor, accountCurrency)} charged to account`}{/* i18n-pending */}
+            <T v="bodyMedium" accessibilityLabel={t('transactions.detail.chargedA11y', { amount: money(tx.accountAmountMinor, accountCurrency) })}>
+              {t('transactions.detail.charged', { amount: money(tx.accountAmountMinor, accountCurrency) })}
             </T>
           ) : null}
           {isTransfer && tx.toAmountMinor !== null && destCurrency ? (
-            <T v="bodyMedium" accessibilityLabel={`Received ${money(tx.toAmountMinor, destCurrency)}`}>
-              {`${money(tx.toAmountMinor, destCurrency)} received`}{/* i18n-pending */}
+            <T v="bodyMedium" accessibilityLabel={t('transactions.detail.receivedA11y', { amount: money(tx.toAmountMinor, destCurrency) })}>
+              {t('transactions.detail.received', { amount: money(tx.toAmountMinor, destCurrency) })}
             </T>
           ) : null}
           {isTransfer ? null : <T v="bodyMedium">{base.categoryName(tx.categoryId)}</T>}
-          <T v="small">{SOURCE_LABEL[tx.source]}</T>
+          <T v="small">{t(SOURCE_LABEL[tx.source])}</T>
         </Card>
         <View style={{ gap: 4 }}>
-          <Detail label="Type" value={kindWord} />
-          <Detail label={isTransfer ? 'From account' : 'Account'} value={base.accountName(tx.accountId)} />
-          {isTransfer ? <Detail label="To account" value={tx.toAccountId ? base.accountName(tx.toAccountId) : 'Unknown account'} /> : null}
-          <Detail label="Date" value={longDate(tx.occurredOn)} />
-          <Detail label="Currency" value={tx.currency} />
-          {tx.note ? <Detail label="Note" value={tx.note} /> : null}
+          <Detail label={t('shared.field.type')} value={kindWord} />
+          <Detail label={isTransfer ? t('transactions.detail.fromAccount') : t('shared.field.account')} value={base.accountName(tx.accountId)} />
+          {isTransfer ? <Detail label={t('transactions.detail.toAccount')} value={tx.toAccountId ? base.accountName(tx.toAccountId) : t('shared.unknownAccount')} /> : null}
+          <Detail label={t('shared.field.date')} value={longDate(tx.occurredOn)} />
+          <Detail label={t('shared.field.currency')} value={tx.currency} />
+          {tx.note ? <Detail label={t('shared.field.note')} value={tx.note} /> : null}
         </View>
-        <Btn title="Delete" kind="danger" onPress={remove} />
+        <Btn title={t('delete')} kind="danger" onPress={remove} />
       </View>
     </Page>
   );
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
+  const t = useT();
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center', gap: 16 }}>
+    <View accessible accessibilityLabel={t('shared.labelValue', { label, value })} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center', gap: 16 }}>
       <T v="small">{label}</T>
       <T v="bodyMedium" style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
     </View>

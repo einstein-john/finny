@@ -3,6 +3,7 @@ import { Text, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { hasFeature } from '../../src/core/entitlements';
 import { colors, fonts } from '../../src/ui/theme';
+import { useT } from '../../src/i18n/react';
 
 function tabIcon(glyph: string) {
   // Decorative glyph; the tab label is always shown, so state is never colour alone.
@@ -13,6 +14,7 @@ function tabIcon(glyph: string) {
 }
 
 export default function TabsLayout() {
+  const t = useT();
   return (
     <Tabs
       screenOptions={{
@@ -24,14 +26,14 @@ export default function TabsLayout() {
         tabBarItemStyle: { minHeight: 56 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home', tabBarIcon: tabIcon('⌂') }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Transactions', tabBarAccessibilityLabel: 'Transactions', tabBarIcon: tabIcon('☰') }} />
-      <Tabs.Screen name="budgets" options={{ title: 'Budgets', tabBarAccessibilityLabel: 'Budgets', tabBarIcon: tabIcon('◔') }} />
+      <Tabs.Screen name="index" options={{ title: t('app.tab.home'), tabBarAccessibilityLabel: t('app.tab.home'), tabBarIcon: tabIcon('⌂') }} />
+      <Tabs.Screen name="transactions" options={{ title: t('app.tab.transactions'), tabBarAccessibilityLabel: t('app.tab.transactions'), tabBarIcon: tabIcon('☰') }} />
+      <Tabs.Screen name="budgets" options={{ title: t('app.tab.budgets'), tabBarAccessibilityLabel: t('app.tab.budgets'), tabBarIcon: tabIcon('◔') }} />
       <Tabs.Screen
         name="chat"
-        options={{ title: 'Chat', tabBarAccessibilityLabel: 'Chat', tabBarIcon: tabIcon('✎'), href: hasFeature('chat_keyword') ? undefined : null }}
+        options={{ title: t('app.tab.chat'), tabBarAccessibilityLabel: t('app.tab.chat'), tabBarIcon: tabIcon('✎'), href: hasFeature('chat_keyword') ? undefined : null }}
       />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarAccessibilityLabel: 'Settings', tabBarIcon: tabIcon('⚙') }} />
+      <Tabs.Screen name="settings" options={{ title: t('app.tab.settings'), tabBarAccessibilityLabel: t('app.tab.settings'), tabBarIcon: tabIcon('⚙') }} />
     </Tabs>
   );
 }

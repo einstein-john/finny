@@ -13,13 +13,19 @@ function clean(message: string): string {
   return message.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, MAX_USER_MESSAGE_CHARS);
 }
 
+/** Names come from user data (accounts, categories): single line, no control chars, capped, so they cannot inject prompt lines. */
+function oneLine(name: string): string {
+  // eslint-disable-next-line no-control-regex
+  return name.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
 /**
  * Builds the system + user prompt. The model only chooses a tool call; it never executes anything
  * (the user confirms every write in the UI). The user message is fenced and declared to be data.
  */
 export function buildPrompt(message: string, ctx: ChatContext): BuiltPrompt {
-  const accounts = ctx.accounts.map((a) => `${a.id} = ${a.name}`).join('\n') || '(none)';
-  const categories = ctx.categories.map((c) => `${c.id} = ${c.name} (${c.kind})`).join('\n') || '(none)';
+  const accounts = ctx.accounts.map((a) => `${a.id} = ${oneLine(a.name)}`).join('\n') || '(none)';
+  const categories = ctx.categories.map((c) => `${c.id} = ${oneLine(c.name)} (${c.kind})`).join('\n') || '(none)';
   const system = [
     'You convert one budget-app request into exactly one JSON tool call. Output JSON only, no prose.',
     'Tools:',

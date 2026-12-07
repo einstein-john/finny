@@ -17,7 +17,10 @@ export class SqliteSyncStore implements SyncStore {
   constructor(readonly db: BetterSqlite3.Database) {}
 
   static migrate(db: BetterSqlite3.Database): void {
-    db.exec(readFileSync(join(__dirname, '../../migrations/0001_init.sql'), 'utf8'));
+    // 0002 is Better Auth's tables (not needed by the store tests).
+    for (const f of ['0001_init.sql', '0003_idempotency_payload_hash.sql']) {
+      db.exec(readFileSync(join(__dirname, '../../migrations', f), 'utf8'));
+    }
   }
 
   private all(s: q.Stmt): Record<string, unknown>[] {
@@ -30,6 +33,18 @@ export class SqliteSyncStore implements SyncStore {
 
   async getIdempotency(userId: string, deviceId: string, keys: readonly string[]): Promise<IdempotencyRecord[]> {
     return q.chunk(keys).flatMap((part) => this.all(q.selectIdempotency(userId, deviceId, part)).map(q.toIdempotency));
+  }
+
+  async getExistingRefs(userId: string, ids: readonly string[]): Promise<Set<string>> {
+    const out = new Set<string>();
+    for (const part of q.chunk(ids)) {
+      for (const r of this.all(q.selectExistingRefs(userId, part))) out.add(`${String(r.table_name)}/${String(r.id)}`);
+    }
+    return out;
+  }
+
+  async countRows(userId: string): Promise<number> {
+    return Number(this.all(q.countRowsStmt(userId))[0]?.n ?? 0);
   }
 
   async commit(plan: CommitPlan): Promise<void> {
@@ -55,9 +70,9 @@ export class SqliteSyncStore implements SyncStore {
     return this.all(q.selectNotices(userId, deviceId, afterId, limit)).map(q.toNotice);
   }
 
-  async touchDevice(userId: string, deviceId: string, now: number): Promise<void> {
-    const s = q.upsertDevice(userId, deviceId, now);
-    this.db.prepare(s.sql).run(...s.params);
+  async touchDevice(userId: string, deviceId: string, now: number, maxDevices: number): Promise<boolean> {
+    const s = q.upsertDevice(userId, deviceId, now, maxDevices);
+    return this.db.prepare(s.sql).run(...s.params).changes > 0;
   }
 
   async purgeExpired(policy: RetentionPolicy): Promise<void> {

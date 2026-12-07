@@ -5,6 +5,9 @@
  * break a REAL conflict (baseVersion < serverVersion), and only after clamping stamps from the future.
  * userId always comes from the authenticated session (adapter), never from the request body.
  */
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import { SYNC_FOREIGN_KEYS, SYNC_QUOTAS } from '../../../src/contracts/limits';
 import {
   SYNC_DEFAULTS,
   type CanonicalRow, type ConflictNotice, type HandshakeResponse, type PullResponse,
@@ -18,7 +21,7 @@ import { LIMITS, isDeviceId, validateChange } from './validators';
 
 /** Malformed request as a whole (bad envelope). Per-change problems are reported per change instead. */
 export class RequestError extends Error {
-  constructor(public readonly status: 400 | 413, message: string) {
+  constructor(public readonly status: 400 | 403 | 413, message: string) {
     super(message);
     this.name = 'RequestError';
   }
@@ -26,6 +29,8 @@ export class RequestError extends Error {
 
 export interface SyncEngineOptions {
   now?: () => number;
+  maxRowsPerUser?: number;
+  maxDevicesPerUser?: number;
   futureToleranceMs?: number;
   maxCommitAttempts?: number;
 }
@@ -49,8 +54,12 @@ export class SyncEngine {
   private readonly now: () => number;
   private readonly futureToleranceMs: number;
   private readonly maxAttempts: number;
+  private readonly maxRows: number;
+  private readonly maxDevices: number;
 
   constructor(private readonly store: SyncStore, opts: SyncEngineOptions = {}) {
+    this.maxRows = opts.maxRowsPerUser ?? SYNC_QUOTAS.maxRowsPerUser;
+    this.maxDevices = opts.maxDevicesPerUser ?? SYNC_QUOTAS.maxDevicesPerUser;
     this.now = opts.now ?? Date.now;
     this.futureToleranceMs = opts.futureToleranceMs ?? SYNC_DEFAULTS.futureToleranceMs;
     this.maxAttempts = opts.maxCommitAttempts ?? 3;
@@ -60,7 +69,9 @@ export class SyncEngine {
     const serverTime = this.now();
     if (deviceId !== null) {
       if (!isDeviceId(deviceId)) throw new RequestError(400, 'invalid deviceId');
-      await this.store.touchDevice(userId, deviceId, serverTime);
+      if ((await this.store.touchDevice(userId, deviceId, serverTime, this.maxDevices)) === false) {
+        throw new RequestError(403, 'quota_exceeded');
+      }
     }
     return { serverTime };
   }
@@ -75,7 +86,15 @@ export class SyncEngine {
     const receivedAt = this.now();
     const validated = changes.map(validateChange);
     if (changes.length === 0) return { results: [] };
-    await this.store.touchDevice(userId, deviceId, receivedAt);
+    if ((await this.store.touchDevice(userId, deviceId, receivedAt, this.maxDevices)) === false) {
+      return {
+        results: validated.map((v): PushResultItem => ({
+          idempotencyKey: v.ok ? v.change.idempotencyKey : v.idempotencyKey,
+          status: 'rejected',
+          error: v.ok ? 'quota_exceeded' : v.error,
+        })),
+      };
+    }
 
     for (let attempt = 1; ; attempt++) {
       const { plan, results } = await this.decide(userId, deviceId, receivedAt, validated);
@@ -95,9 +114,17 @@ export class SyncEngine {
   ): Promise<{ plan: CommitPlan; results: PushResultItem[] }> {
     const ok = validated.flatMap((v) => (v.ok ? [v.change] : []));
 
-    const stored = new Map<string, PushResultItem>();
+    // Idempotency (ADR-014 rule 7): a stored result is only replayed for the SAME payload. The same key with a
+    // different payload (e.g. an insert re-queued after sign-out/sign-in, with local edits made meanwhile) is a
+    // NEW change, evaluated normally and recorded under the new hash.
+    const hashes = new Map<PushChange, string>(ok.map((c) => [c, payloadHash(c)]));
+    const stored = new Map<string, IdempotencyRecord>();
     const keys = [...new Set(ok.map((c) => c.idempotencyKey))];
-    for (const rec of await this.store.getIdempotency(userId, deviceId, keys)) stored.set(rec.key, rec.result);
+    for (const rec of await this.store.getIdempotency(userId, deviceId, keys)) stored.set(rec.key, rec);
+    const isReplay = (c: PushChange) => {
+      const rec = stored.get(c.idempotencyKey);
+      return rec !== undefined && rec.payloadHash !== null && rec.payloadHash === hashes.get(c);
+    };
 
     const state = new Map<string, StoredRow>();
     const byTable = new Map<SyncTable, Set<string>>();
@@ -110,6 +137,9 @@ export class SyncEngine {
         if (r.table === table && ids.has(r.id)) state.set(rowKey(r.table, r.id), r);
       }
     }
+
+    const fresh = ok.filter((c) => !isReplay(c));
+    const rejects = await this.preChecks(userId, fresh, state);
 
     const plan: CommitPlan = {
       userId, deviceId, now: receivedAt, guards: [], writes: [], idempotency: [], conflicts: [], notices: [],
@@ -126,18 +156,66 @@ export class SyncEngine {
     const results: PushResultItem[] = validated.map((v) => {
       if (!v.ok) return { idempotencyKey: v.idempotencyKey, status: 'rejected', error: v.error };
       const c = v.change;
-      const prior = stored.get(c.idempotencyKey);
-      if (prior) return prior; // retry: same result, no second version bump
+      if (isReplay(c)) return stored.get(c.idempotencyKey)!.result; // retry of the same payload: same result, no second version bump
+      const why = rejects.get(c);
+      if (why) return { idempotencyKey: c.idempotencyKey, status: 'rejected', error: why };
       guard(c.table, c.id);
       const result = this.decideOne(c, deviceId, receivedAt, state, plan);
       if (result.status !== 'rejected') {
-        stored.set(c.idempotencyKey, result);
-        const rec: IdempotencyRecord & { deviceId: string } = { key: c.idempotencyKey, result, deviceId };
-        plan.idempotency.push(rec);
+        const payloadHashHex = hashes.get(c)!;
+        stored.set(c.idempotencyKey, { key: c.idempotencyKey, result, payloadHash: payloadHashHex });
+        plan.idempotency.push({ key: c.idempotencyKey, result, deviceId, payloadHash: payloadHashHex });
       }
       return result;
     });
     return { plan, results };
+  }
+
+  /**
+   * Cheap per-batch checks that need the DB: per-user row quota and parent existence ('missing_parent').
+   * Returns the changes to reject with their error. Parents may live in the same batch (accepted), but a parent
+   * that is itself rejected does not count, so rejection is resolved to a fixpoint.
+   */
+  private async preChecks(
+    userId: string, changes: PushChange[], state: Map<string, StoredRow>,
+  ): Promise<Map<PushChange, string>> {
+    const rejects = new Map<PushChange, string>();
+
+    // Quota: only NEW rows count, and the count query only runs when the batch has any.
+    const seenNew = new Set<string>();
+    const newChanges = changes.filter((c) => !state.has(rowKey(c.table, c.id)));
+    const newKeys = newChanges.filter((c) => !seenNew.has(rowKey(c.table, c.id)) && seenNew.add(rowKey(c.table, c.id)));
+    if (newKeys.length > 0) {
+      const room = Math.max(0, this.maxRows - (await this.store.countRows(userId)));
+      const allowed = new Set(newKeys.slice(0, room).map((c) => rowKey(c.table, c.id)));
+      for (const c of newChanges) if (!allowed.has(rowKey(c.table, c.id))) rejects.set(c, 'quota_exceeded');
+    }
+
+    // Parents.
+    const refsOf = (c: PushChange): string[] => {
+      const out: string[] = [];
+      for (const [col, parent] of SYNC_FOREIGN_KEYS[c.table] ?? []) {
+        const v = c.row[col];
+        if (typeof v === 'string') out.push(`${parent}/${v}`);
+      }
+      return out;
+    };
+    const wanted = new Set<string>();
+    for (const c of changes) for (const r of refsOf(c)) wanted.add(r.slice(r.indexOf('/') + 1));
+    if (wanted.size === 0) return rejects;
+    const existing = await this.store.getExistingRefs(userId, [...wanted]);
+    for (let changed = true; changed;) {
+      changed = false;
+      const inBatch = new Set(changes.filter((c) => !rejects.has(c)).map((c) => rowKey(c.table, c.id)));
+      for (const c of changes) {
+        if (rejects.has(c)) continue;
+        if (refsOf(c).some((r) => !existing.has(r) && !inBatch.has(r))) {
+          rejects.set(c, 'missing_parent');
+          changed = true;
+        }
+      }
+    }
+    return rejects;
   }
 
   private decideOne(
@@ -232,6 +310,22 @@ export class SyncEngine {
       changesBefore: now - SYNC_DEFAULTS.conflictLogRetentionDays * DAY_MS,
     });
   }
+}
+
+/** Stable JSON: object keys sorted recursively, so the hash does not depend on key order. */
+function canonicalJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
+  if (typeof v === 'object' && v !== null) {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v) ?? 'null';
+}
+
+/** SHA-256 hex over the canonical change identity + content (editedAt/idempotencyKey excluded: they do not change meaning). */
+export function payloadHash(c: PushChange): string {
+  const text = canonicalJson({ table: c.table, id: c.id, operation: c.operation, row: c.row, baseVersion: c.baseVersion });
+  return bytesToHex(sha256(new TextEncoder().encode(text)));
 }
 
 function canonicalOf(r: StoredRow): CanonicalRow {

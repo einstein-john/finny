@@ -5,6 +5,7 @@
  * Business rules (FK existence, one budget per month, ...) stay in the app's service layer: the server only
  * guarantees shape, size and per-user isolation.
  */
+import { FIELD_LIMITS } from '../../../src/contracts/limits';
 import { SYNC_TABLES, type PushChange, type SyncTable, type WireRow } from '../../../src/contracts/sync';
 
 export const LIMITS = {
@@ -77,7 +78,7 @@ const SYNC_COLUMNS: Record<string, ColumnSpec> = {
 const TABLE_SPECS: Record<SyncTable, Record<string, ColumnSpec>> = {
   accounts: {
     ...SYNC_COLUMNS,
-    name: req(text(100)),
+    name: req(text(FIELD_LIMITS.name)),
     type: req(enumCode),
     currency: req(currency),
     opening_balance_minor: req(int),
@@ -86,11 +87,11 @@ const TABLE_SPECS: Record<SyncTable, Record<string, ColumnSpec>> = {
   },
   categories: {
     ...SYNC_COLUMNS,
-    name: req(text(100)),
+    name: req(text(FIELD_LIMITS.name)),
     kind: req(enumCode),
     parent_id: opt(uuid),
-    icon: opt(text(64)),
-    color: opt(text(32)),
+    icon: opt(text(FIELD_LIMITS.icon)),
+    color: opt(text(FIELD_LIMITS.color)),
     is_archived: req(bool01),
     sort_order: req(int),
   },
@@ -102,8 +103,8 @@ const TABLE_SPECS: Record<SyncTable, Record<string, ColumnSpec>> = {
     amount_minor: req(positiveInt),
     currency: req(currency),
     occurred_on: req(date),
-    merchant: opt(text(200)),
-    note: opt(text(2000)),
+    merchant: opt(text(FIELD_LIMITS.merchant)),
+    note: opt(text(FIELD_LIMITS.note)),
     source: req(enumCode),
     // ADR-012 / ADR-016 (app migration v2)
     account_amount_minor: opt(positiveInt),
@@ -113,7 +114,7 @@ const TABLE_SPECS: Record<SyncTable, Record<string, ColumnSpec>> = {
   transaction_items: {
     ...SYNC_COLUMNS,
     transaction_id: req(uuid),
-    name: req(text(200)),
+    name: req(text(FIELD_LIMITS.itemName)),
     amount_minor: req(positiveInt),
     quantity: req(positiveInt),
     category_id: opt(uuid),
@@ -136,8 +137,8 @@ const TABLE_SPECS: Record<SyncTable, Record<string, ColumnSpec>> = {
     currency: req(currency),
     account_amount_minor: opt(positiveInt),
     to_amount_minor: opt(positiveInt),
-    merchant: opt(text(200)),
-    note: opt(text(2000)),
+    merchant: opt(text(FIELD_LIMITS.merchant)),
+    note: opt(text(FIELD_LIMITS.note)),
     frequency: req(enumCode),
     interval: req(positiveInt),
     start_on: req(date),
@@ -167,18 +168,19 @@ function validateRow(table: SyncTable, raw: unknown): { row: WireRow } | { error
   const spec = TABLE_SPECS[table];
   if (!spec) return { error: 'unknown table' };
   if (!isPlainObject(raw)) return { error: 'row must be an object' };
-  const row: WireRow = {};
+  const row: WireRow = {}; // only whitelisted own keys are ever assigned, so no prototype keys can land here
   for (const [name, value] of Object.entries(raw)) {
     if (LOCAL_ONLY_COLUMNS.has(name)) continue;
-    const col = spec[name];
+    // Own-property lookup: '__proto__', 'constructor', 'toString' ... must be unknown columns, never inherited members.
+    const col = Object.hasOwn(spec, name) ? spec[name] : undefined;
     if (!col) return { error: `unknown column: ${colLabel(name)}` };
     const err = col.check(value);
     if (err) return { error: `${colLabel(name)} ${err}` };
     row[name] = value as string | number | null;
   }
   for (const [name, col] of Object.entries(spec)) {
-    if (col.required && !(name in row)) return { error: `missing column: ${name}` };
-    if (!col.required && !(name in row)) row[name] = null; // full-row semantics: absent nullable = null
+    if (col.required && !Object.hasOwn(row, name)) return { error: `missing column: ${name}` };
+    if (!col.required && !Object.hasOwn(row, name)) row[name] = null; // full-row semantics: absent nullable = null
   }
   return { row };
 }

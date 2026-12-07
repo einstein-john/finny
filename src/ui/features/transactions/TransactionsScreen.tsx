@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { Transaction } from '../../../contracts/services';
+import { useT } from '../../../i18n/react';
 import { colors, fonts } from '../../theme';
 import { BaseData, TransactionRow, useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
@@ -34,6 +35,7 @@ export function groupByDay(items: Transaction[], today: string): Row[] {
 
 export function TransactionsScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const dataVersion = useDataVersion();
@@ -52,8 +54,8 @@ export function TransactionsScreen() {
 
   // Debounce the search box so we do not query on every keystroke.
   useEffect(() => {
-    const t = setTimeout(() => setSearch(searchText), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSearch(searchText), 250);
+    return () => clearTimeout(timer);
   }, [searchText]);
 
   const filterKey = useMemo(() => JSON.stringify([filters, search]), [filters, search]);
@@ -67,12 +69,12 @@ export function TransactionsScreen() {
       // The default view is "this month": only show the first-run empty state if NO month has data.
       setNoRecordsAtAll(page.length === 0 && services.transactions.list({}, { limit: 1, offset: 0 }).length === 0);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('shared.error.generic'));
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterKey, services, dataVersion]);
+  }, [filterKey, services, dataVersion, t]);
 
   useFocusEffect(loadFirst);
 
@@ -84,11 +86,11 @@ export function TransactionsScreen() {
       setItems((prev) => [...prev, ...page]);
       setHasMore(page.length === PAGE_SIZE);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('shared.error.generic'));
     } finally {
       loadingMore.current = false;
     }
-  }, [hasMore, items.length, filters, search, services, today]);
+  }, [hasMore, items.length, filters, search, services, today, t]);
 
   const rows = useMemo(() => groupByDay(items, today), [items, today]);
   const base = baseQ.data;
@@ -99,23 +101,23 @@ export function TransactionsScreen() {
 
   return (
     <Page>
-      <Header title="Transactions" large right={<IconButton label="Filters" glyph={'☰'} onPress={() => setSheetOpen(true)} />} />
+      <Header title={t('transactions.title')} large right={<IconButton label={t('transactions.filters')} glyph={'☰'} onPress={() => setSheetOpen(true)} />} />
       {totallyEmpty ? (
-        <EmptyState title="No transactions yet" body="Add your first record. Type it in chat, scan a receipt, or enter it by hand.">
-          <Btn title="Type it in chat" onPress={() => router.push('/chat')} />
-          <Btn title="Scan a receipt" kind="secondary" onPress={() => router.push('/receipt/scan')} />
-          <Btn title="Add manually" kind="secondary" onPress={openAdd} />
+        <EmptyState title={t('transactions.empty.title')} body={t('transactions.empty.body')}>
+          <Btn title={t('transactions.empty.chat')} onPress={() => router.push('/chat')} />
+          <Btn title={t('transactions.empty.scan')} kind="secondary" onPress={() => router.push('/receipt/scan')} />
+          <Btn title={t('transactions.empty.manual')} kind="secondary" onPress={openAdd} />
         </EmptyState>
       ) : (
         <>
           <View style={{ paddingHorizontal: 20, gap: 10, paddingBottom: 8 }}>
             <View style={{ justifyContent: 'center' }}>
-              <View pointerEvents="none" style={{ position: 'absolute', left: 16, zIndex: 1 }}><Glyph size={18} color={ui.mutedText}>{'⌕'}</Glyph></View>
+              <View pointerEvents="none" style={{ position: 'absolute', start: 16, zIndex: 1 }}><Glyph size={18} color={ui.mutedText}>{'⌕'}</Glyph></View>
               <TextInput
-                accessibilityLabel="Search" placeholder="Search merchant or note" placeholderTextColor={ui.mutedText}
+                accessibilityLabel={t('transactions.search.label')} placeholder={t('transactions.search.placeholder')} placeholderTextColor={ui.mutedText}
                 value={searchText} onChangeText={setSearchText} returnKeyType="search" autoCorrect={false}
                 style={{
-                  height: 48, borderRadius: 12, borderWidth: 1, borderColor: ui.fieldBorder, paddingLeft: 44, paddingRight: 16,
+                  height: 48, borderRadius: 12, borderWidth: 1, borderColor: ui.fieldBorder, paddingStart: 44, paddingEnd: 16,
                   fontSize: 16, color: colors.ink, fontFamily: fonts.body,
                 }}
               />
@@ -128,10 +130,10 @@ export function TransactionsScreen() {
             <View style={{ paddingHorizontal: 20 }}><Skeleton /><Skeleton /><Skeleton /></View>
           ) : rows.length === 0 ? (
             <EmptyState
-              title={search.trim() ? 'No matches' : filtered ? 'Nothing matches' : 'Nothing this month'}
-              body={search.trim() ? 'Try a different merchant or note.' : filtered ? 'No transactions fit these filters.' : 'No transactions in this month yet.'}
+              title={search.trim() ? t('transactions.noMatches.title') : filtered ? t('transactions.nothingMatches.title') : t('transactions.nothingMonth.title')}
+              body={search.trim() ? t('transactions.noMatches.body') : filtered ? t('transactions.nothingMatches.body') : t('transactions.nothingMonth.body')}
             >
-              <Btn title={filtered ? 'Clear search and filters' : 'Show all time'} kind="secondary" onPress={() => { setFilters(filtered ? DEFAULT_FILTERS : { ...DEFAULT_FILTERS, range: 'all' }); setSearchText(''); setSearch(''); }} />
+              <Btn title={filtered ? t('transactions.clearAll') : t('transactions.showAllTime')} kind="secondary" onPress={() => { setFilters(filtered ? DEFAULT_FILTERS : { ...DEFAULT_FILTERS, range: 'all' }); setSearchText(''); setSearch(''); }} />
             </EmptyState>
           ) : (
             <FlatList
@@ -146,9 +148,9 @@ export function TransactionsScreen() {
             />
           )}
           <Pressable
-            accessibilityRole="button" accessibilityLabel="Add transaction" onPress={openAdd}
+            accessibilityRole="button" accessibilityLabel={t('transactions.add')} onPress={openAdd}
             style={{
-              position: 'absolute', right: 20, bottom: 20, width: 56, height: 56, borderRadius: 28,
+              position: 'absolute', end: 20, bottom: 20, width: 56, height: 56, borderRadius: 28,
               backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', elevation: 4,
             }}
           >
@@ -168,15 +170,18 @@ export function TransactionsScreen() {
 }
 
 function FilterSummary({ filters, base, today, onOpen }: { filters: ListFilters; base: BaseData | undefined; today: string; onOpen: () => void }) {
-  const accountLabel = filters.accountId ? base?.accountName(filters.accountId) ?? 'Account' : 'All accounts';
+  const t = useT();
+  const accountLabel = filters.accountId ? base?.accountName(filters.accountId) ?? t('shared.field.account') : t('transactions.summary.allAccounts');
   const typeLabel = filters.categoryId
-    ? base?.categoryName(filters.categoryId) ?? 'Category'
-    : filters.kind === 'all' ? 'All types' : filters.kind === 'expense' ? 'Expenses' : filters.kind === 'income' ? 'Income' : 'Transfers'; // i18n-pending
+    ? base?.categoryName(filters.categoryId) ?? t('shared.field.category')
+    : filters.kind === 'all' ? t('transactions.summary.allTypes')
+      : filters.kind === 'expense' ? t('transactions.summary.expenses')
+        : filters.kind === 'income' ? t('transactions.summary.income') : t('transactions.summary.transfers');
   return (
     <View accessibilityRole="toolbar" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <Chip label={rangeLabel(filters, today)} selected={filters.range !== 'all'} onPress={onOpen} accessibilityLabel={`Date range: ${rangeLabel(filters, today)}. Open filters`} />
-      <Chip label={accountLabel} selected={filters.accountId !== null} onPress={onOpen} accessibilityLabel={`Account: ${accountLabel}. Open filters`} />
-      <Chip label={typeLabel} selected={filters.categoryId !== null || filters.kind !== 'all'} onPress={onOpen} accessibilityLabel={`Type: ${typeLabel}. Open filters`} />
+      <Chip label={rangeLabel(filters, today)} selected={filters.range !== 'all'} onPress={onOpen} accessibilityLabel={t('transactions.summary.dateA11y', { value: rangeLabel(filters, today) })} />
+      <Chip label={accountLabel} selected={filters.accountId !== null} onPress={onOpen} accessibilityLabel={t('transactions.summary.accountA11y', { value: accountLabel })} />
+      <Chip label={typeLabel} selected={filters.categoryId !== null || filters.kind !== 'all'} onPress={onOpen} accessibilityLabel={t('transactions.summary.typeA11y', { value: typeLabel })} />
     </View>
   );
 }

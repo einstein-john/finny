@@ -74,6 +74,8 @@ export interface SyncErrorInfo {
   /** Short machine code, never contains tokens, URLs or server internals. */
   code: string;
   retryable: boolean;
+  /** Additive: how many rows/items this entry stands for (e.g. 3 dropped invalid rows). Default 1. */
+  count?: number;
 }
 export interface SyncReport {
   ok: boolean;
@@ -89,6 +91,8 @@ export interface SyncReport {
   /** Pulled changes ignored (local row already at that version or newer, or pending local edit, or unknown table). */
   pullSkipped: number;
   pullPages: number;
+  /** Additive: true when the page cap of this run was hit and the server still has more; run again to continue. */
+  pullMore?: boolean;
   notices: ConflictNotice[];
   errors: SyncErrorInfo[];
   clockWarning: ClockWarning;

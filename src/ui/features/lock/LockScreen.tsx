@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Button, FinnyLogo, Icon, Screen } from '../../components';
 import { SETTING_KEYS, useLockGate, useSecurity, useServices } from '../../providers';
 import { useBiometricAvailable } from './useBiometricAvailable';
 
 export function LockScreen() {
   const router = useRouter();
+  const t = useT();
   const { biometric } = useSecurity();
   const { unlock } = useLockGate();
   const services = useServices();
@@ -20,10 +22,10 @@ export function LockScreen() {
 
   const tryBiometric = useCallback(async () => {
     setFailed(false);
-    const ok = await biometric.authenticate('Unlock Finny');
+    const ok = await biometric.authenticate(t('security.lock.biometricPrompt'));
     if (!mounted.current) return;
     if (ok) unlock(); else setFailed(true);
-  }, [biometric, unlock]);
+  }, [biometric, unlock, t]);
 
   // One automatic prompt per lock; after that the user taps.
   useEffect(() => {
@@ -38,17 +40,17 @@ export function LockScreen() {
       tone="dark"
       footer={
         <>
-          {biometricOn ? <Button variant="accent" label="Unlock with Face ID or fingerprint" leading={<Icon name="fingerprint" size={20} />} onPress={tryBiometric} /> : null}
-          <Button variant={biometricOn ? 'secondary' : 'accent'} label="Use PIN" onPress={() => router.push('/lock/enter-pin')} />
+          {biometricOn ? <Button variant="accent" label={t('security.lock.unlockBiometric')} leading={<Icon name="fingerprint" size={20} />} onPress={tryBiometric} /> : null}
+          <Button variant={biometricOn ? 'secondary' : 'accent'} label={t('security.lock.usePin')} onPress={() => router.push('/lock/enter-pin')} />
         </>
       }
     >
       <View style={{ flex: 1, alignItems: 'center', paddingTop: 72, gap: 16 }}>
         <FinnyLogo size={40} />
-        <AppText variant="title" tone="onDark" accessibilityRole="header" style={{ marginTop: 8 }}>Finny is locked</AppText>
-        <AppText tone="onDarkMuted" align="center">Unlock to see your budget.</AppText>
+        <AppText variant="title" tone="onDark" accessibilityRole="header" style={{ marginTop: 8 }}>{t('security.lock.title')}</AppText>
+        <AppText tone="onDarkMuted" align="center">{t('security.lock.hint')}</AppText>
         {failed ? (
-          <AppText variant="label" tone="onDark" align="center" accessibilityLiveRegion="polite">Biometric unlock did not work. Try again or use your PIN.</AppText>
+          <AppText variant="label" tone="onDark" align="center" accessibilityLiveRegion="polite">{t('security.lock.biometricFailed')}</AppText>
         ) : null}
       </View>
     </Screen>

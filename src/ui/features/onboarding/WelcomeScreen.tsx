@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Button, FinnyLogo, Screen, palette } from '../../components';
 
 function Bubble({ text, side }: { text: string; side: 'me' | 'finny' }) {
@@ -21,6 +22,7 @@ function Bubble({ text, side }: { text: string; side: 'me' | 'finny' }) {
 
 export function WelcomeScreen() {
   const router = useRouter();
+  const t = useT();
   const [showAccountNote, setShowAccountNote] = useState(false);
   return (
     <Screen
@@ -28,11 +30,11 @@ export function WelcomeScreen() {
       scroll
       footer={
         <>
-          <Button variant="accent" label="Get started" onPress={() => router.push('/onboarding/mode')} />
-          <Button variant="ghost" label="I already have an account" onPress={() => setShowAccountNote(true)} />
+          <Button variant="accent" label={t('onboarding.welcome.start')} onPress={() => router.push('/onboarding/mode')} />
+          <Button variant="ghost" label={t('onboarding.welcome.haveAccount')} onPress={() => setShowAccountNote(true)} />
           {showAccountNote ? (
             <AppText variant="caption" tone="onDarkMuted" align="center" accessibilityLiveRegion="polite">
-              Accounts are coming soon. Get started to use Finny on this device now.
+              {t('onboarding.welcome.accountsSoon')}
             </AppText>
           ) : null}
         </>
@@ -41,16 +43,16 @@ export function WelcomeScreen() {
       <View style={{ paddingTop: 24, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <FinnyLogo size={36} />
-          <AppText tone="onDark" style={{ fontSize: 22, fontWeight: '600' }}>Finny</AppText>
+          <AppText tone="onDark" style={{ fontSize: 22, fontWeight: '600' }}>{t('onboarding.welcome.brand')}</AppText>
         </View>
-        <AppText variant="display" tone="onDark" accessibilityRole="header" style={{ marginTop: 16, maxWidth: 300 }}>Your budget, in a chat.</AppText>
+        <AppText variant="display" tone="onDark" accessibilityRole="header" style={{ marginTop: 16, maxWidth: 300 }}>{t('onboarding.welcome.headline')}</AppText>
         <AppText tone="onDarkMuted" style={{ fontSize: 16, lineHeight: 25 }}>
-          Type it, scan it or tap it. Finny works offline, and your data stays on your device unless you choose to sync.
+          {t('onboarding.welcome.body')}
         </AppText>
-        <View style={{ marginTop: 16, gap: 10 }} accessible accessibilityLabel="Example chat: you type spent 12 on lunch yesterday. Finny asks to add 12 dollars to Eating out. You confirm.">
-          <Bubble side="me" text="spent 12 on lunch yesterday" />
-          <Bubble side="finny" text="Got it. Add $12.00 to Eating out for Sat 14 Nov?" />
-          <Bubble side="me" text="Confirm" />
+        <View style={{ marginTop: 16, gap: 10 }} accessible accessibilityLabel={t('onboarding.welcome.example.a11y')}>
+          <Bubble side="me" text={t('onboarding.welcome.example.user')} />
+          <Bubble side="finny" text={t('onboarding.welcome.example.finny')} />
+          <Bubble side="me" text={t('onboarding.welcome.example.confirm')} />
         </View>
       </View>
     </Screen>

@@ -11,7 +11,9 @@ export function makeDevice(name: string, transport: SyncTransport, startTime = 1
   migrate(db);
   const clock = { t: startTime };
   let n = 0;
-  const uid = () => `${name}-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  // Real UUIDs (the client validates server ids): 8 hex chars derived from the device name.
+  const prefix = Buffer.from(name).toString('hex').padEnd(8, '0').slice(0, 8);
+  const uid = () => `${prefix}-0000-4000-8000-${String(++n).padStart(12, '0')}`;
   const services = createServices(db, { now: () => clock.t, newId: uid });
   const engine = new SyncEngine({ db, transport, deviceId: `device-${name}`, now: () => clock.t, options });
   return { db, clock, services, engine, name };

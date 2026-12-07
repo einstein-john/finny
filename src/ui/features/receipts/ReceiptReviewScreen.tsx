@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import type { Transaction } from '../../../contracts/services';
 import { isValidDate } from '../../../domain/dates';
 import { uuidv5 } from '../../../domain/ids';
@@ -20,6 +21,7 @@ const LOW_CONFIDENCE = 0.7;
 /** Design: ReceiptReview. Editable fields; the transaction is created ONLY when the user taps Save. */
 export function ReceiptReviewScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const base = baseQ.data;
@@ -41,21 +43,21 @@ export function ReceiptReviewScreen() {
   if (!session || !draft) {
     return (
       <Page>
-        <Header title="Review receipt" onBack={() => router.back()} />
-        <EmptyState title="No receipt to review" body="Scan a receipt first, or add the transaction by hand.">
-          <Btn title="Scan a receipt" onPress={() => router.replace('/receipt/scan')} />
-          <Btn title="Add manually" kind="secondary" onPress={() => router.replace('/transaction/new')} />
+        <Header title={t('receipts.review.title')} onBack={() => router.back()} />
+        <EmptyState title={t('receipts.review.empty.title')} body={t('receipts.review.empty.body')}>
+          <Btn title={t('receipts.review.scan')} onPress={() => router.replace('/receipt/scan')} />
+          <Btn title={t('receipts.review.manual')} kind="secondary" onPress={() => router.replace('/transaction/new')} />
         </EmptyState>
       </Page>
     );
   }
-  if (baseQ.error) return <Page><Header title="Review receipt" onBack={() => router.back()} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
-  if (!base) return <Page><Header title="Review receipt" onBack={() => router.back()} /></Page>;
+  if (baseQ.error) return <Page><Header title={t('receipts.review.title')} onBack={() => router.back()} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
+  if (!base) return <Page><Header title={t('receipts.review.title')} onBack={() => router.back()} /></Page>;
   if (base.accounts.length === 0) {
     return (
-      <Page><Header title="Review receipt" onBack={() => router.back()} />
-        <EmptyState title="Add an account first" body="Transactions belong to an account, like Cash or a card.">
-          <Btn title="Add an account" onPress={() => router.push('/accounts')} />
+      <Page><Header title={t('receipts.review.title')} onBack={() => router.back()} />
+        <EmptyState title={t('receipts.review.noAccount.title')} body={t('receipts.review.noAccount.body')}>
+          <Btn title={t('receipts.review.noAccount.action')} onPress={() => router.push('/accounts')} />
         </EmptyState>
       </Page>
     );
@@ -67,7 +69,7 @@ export function ReceiptReviewScreen() {
   const parsedTotal = parseAmountInput(totalText, currency);
   const itemsSum = draft.items.length > 0 ? sumMinor(draft.items.map((i) => i.totalMinor)) : null;
   const mismatch = itemsSum !== null && 'minor' in parsedTotal && itemsSum !== parsedTotal.minor;
-  const warn = (value: number, what: string): string | null => (session.fromOcr && value < LOW_CONFIDENCE ? `Check this ${what}` : null);
+  const warn = (value: number, what: 'merchant' | 'date' | 'total'): string | null => (session.fromOcr && value < LOW_CONFIDENCE ? t(`receipts.warn.${what}`) : null);
   const expenseCategories = base.categories.filter((c) => c.kind === 'expense');
 
   const save = (confirmedNotDuplicate: boolean) => {
@@ -75,9 +77,9 @@ export function ReceiptReviewScreen() {
     const next: typeof errors = {};
     if ('error' in parsedTotal) next.total = parsedTotal.error;
     else if (draft.currency !== currency && session.fromOcr) {
-      next.form = `This receipt looks like ${draft.currency} but ${account.name} uses ${currency}. Pick an account in ${draft.currency}, or check the total.`;
+      next.form = t('receipts.error.currencyMismatch', { receiptCurrency: draft.currency, account: account.name, currency });
     }
-    if (!isValidDate(dateText)) next.date = 'Date must look like 2026-11-14';
+    if (!isValidDate(dateText)) next.date = t('receipts.error.date');
     setErrors(next);
     if (Object.keys(next).length > 0 || 'error' in parsedTotal) return;
 
@@ -104,7 +106,7 @@ export function ReceiptReviewScreen() {
         setErrors({ form: res.message });
       }
     } catch (e) {
-      setErrors({ form: e instanceof Error ? e.message : 'Could not save. Try again.' });
+      setErrors({ form: e instanceof Error ? e.message : t('receipts.error.save') });
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -120,63 +122,63 @@ export function ReceiptReviewScreen() {
   return (
     <Page>
       <Header
-        title="Review receipt" onBack={() => router.back()}
-        right={session.imageUri ? <Btn title="Photo" kind="ghost" accessibilityLabel="View receipt photo" onPress={() => setShowPhoto(true)} /> : undefined}
+        title={t('receipts.review.title')} onBack={() => router.back()}
+        right={session.imageUri ? <Btn title={t('receipts.review.photo')} kind="ghost" accessibilityLabel={t('receipts.review.photo.a11y')} onPress={() => setShowPhoto(true)} /> : undefined}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
           {!session.fromOcr ? (
             <Card style={{ gap: 4 }} >
-              <T v="bodyMedium">Enter the details yourself</T>
+              <T v="bodyMedium">{t('receipts.review.manualNotice.title')}</T>
               <T v="small">
                 {session.imageUri
-                  ? 'Finny couldn’t read text from this photo. Reading receipts on this device needs a development build that this version doesn’t have yet.'
-                  : 'No photo was read. Fill in the receipt details below.'}
+                  ? t('receipts.review.manualNotice.unreadable')
+                  : t('receipts.review.manualNotice.noPhoto')}
               </T>
             </Card>
           ) : null}
-          <Field label="Merchant" value={merchant} onChangeText={setMerchant} placeholder="Optional" warn={warn(conf.merchant, 'merchant')} hint={session.fromOcr && conf.merchant >= LOW_CONFIDENCE ? 'Clear on the receipt' : undefined} />
+          <Field label={t('receipts.field.merchant')} value={merchant} onChangeText={setMerchant} placeholder={t('receipts.field.optional')} warn={warn(conf.merchant, 'merchant')} hint={session.fromOcr && conf.merchant >= LOW_CONFIDENCE ? t('receipts.hint.clear') : undefined} />
           <Field
-            label="Date (YYYY-MM-DD)" value={dateText} onChangeText={setDateText} autoCapitalize="none" keyboardType="numbers-and-punctuation"
-            error={errors.date} warn={warn(conf.date, 'date')} hint={session.fromOcr && conf.date >= LOW_CONFIDENCE ? 'Clear on the receipt' : undefined}
+            label={t('receipts.field.date')} value={dateText} onChangeText={setDateText} autoCapitalize="none" keyboardType="numbers-and-punctuation"
+            error={errors.date} warn={warn(conf.date, 'date')} hint={session.fromOcr && conf.date >= LOW_CONFIDENCE ? t('receipts.hint.clear') : undefined}
           />
           <Field
-            label="Total" value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00"
-            error={errors.total} warn={warn(conf.total, 'total')} hint={session.fromOcr && conf.total >= LOW_CONFIDENCE ? 'Clear on the receipt' : `Currency follows the account (${currency}).`}
+            label={t('receipts.field.total')} value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00"
+            error={errors.total} warn={warn(conf.total, 'total')} hint={session.fromOcr && conf.total >= LOW_CONFIDENCE ? t('receipts.hint.clear') : t('receipts.hint.currency', { currency })}
           />
           {mismatch && itemsSum !== null && 'minor' in parsedTotal ? (
             <View accessibilityRole="alert" style={{ borderWidth: 2, borderColor: colors.warning, borderRadius: 12, padding: 12, gap: 4 }}>
-              <T v="bodyMedium" style={{ color: colors.warning }}>{'⚠ Items don’t add up to the total'}</T>
-              <T v="small">{`Items come to ${money(itemsSum, currency)}, the total is ${money(parsedTotal.minor, currency)}. Tax or rounding can explain this.`}</T>
+              <T v="bodyMedium" style={{ color: colors.warning }}>{t('receipts.mismatch.title')}</T>
+              <T v="small">{t('receipts.mismatch.body', { items: money(itemsSum, currency), total: money(parsedTotal.minor, currency) })}</T>
             </View>
           ) : null}
           <SelectField
-            label="Account" valueLabel={account.name} selected={account.id}
+            label={t('receipts.field.account')} valueLabel={account.name} selected={account.id}
             options={base.accounts.map((a) => ({ value: a.id, label: a.name }))} onSelect={setAccountId}
           />
           <SelectField
-            label="Category" valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId} placeholder="Uncategorised"
+            label={t('receipts.field.category')} valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId} placeholder={t('receipts.field.uncategorised')}
             options={expenseCategories.map((c) => ({ value: c.id, label: c.name }))} onSelect={setCategoryId}
           />
           {draft.items.length > 0 ? (
             <View>
-              <Btn title={`${draft.items.length} item${draft.items.length === 1 ? '' : 's'} found. ${showItems ? 'Hide' : 'Show'}`} kind="secondary" onPress={() => setShowItems((v) => !v)} />
+              <Btn title={t(showItems ? 'receipts.items.hide' : 'receipts.items.show', { count: draft.items.length })} kind="secondary" onPress={() => setShowItems((v) => !v)} />
               {showItems ? draft.items.map((it, i) => (
-                <View key={`${i}-${it.description}`} accessible accessibilityLabel={`${it.description}, ${money(it.totalMinor, currency)}`} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
-                  <T style={{ flex: 1 }}>{it.quantity > 1 ? `${it.description} ×${it.quantity}` : it.description}</T>
+                <View key={`${i}-${it.description}`} accessible accessibilityLabel={t('receipts.item.a11y', { description: it.description, amount: money(it.totalMinor, currency) })} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}>
+                  <T style={{ flex: 1 }}>{it.quantity > 1 ? t('receipts.item.withQuantity', { description: it.description, quantity: it.quantity }) : it.description}</T>
                   <T v="amount">{money(it.totalMinor, currency)}</T>
                 </View>
               )) : null}
             </View>
           ) : null}
           {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
-          <Btn title="Save transaction" busy={busy} onPress={() => save(false)} />
-          <Btn title="Discard" kind="secondary" onPress={discard} />
+          <Btn title={t('receipts.save')} busy={busy} onPress={() => save(false)} />
+          <Btn title={t('receipts.discard')} kind="secondary" onPress={discard} />
         </ScrollView>
       </KeyboardAvoidingView>
       <DuplicateSheet similar={similar} base={base} busy={busy} onAddAnyway={() => save(true)} onCancel={() => setSimilar(null)} />
-      <BottomSheet visible={showPhoto} title="Receipt photo" onClose={() => setShowPhoto(false)}>
-        {session.imageUri ? <Image accessibilityLabel="Photo of the receipt" source={{ uri: session.imageUri }} resizeMode="contain" style={{ width: '100%', height: 420 }} /> : null}
+      <BottomSheet visible={showPhoto} title={t('receipts.photo.title')} onClose={() => setShowPhoto(false)}>
+        {session.imageUri ? <Image accessibilityLabel={t('receipts.photo.image.a11y')} source={{ uri: session.imageUri }} resizeMode="contain" style={{ width: '100%', height: 420 }} /> : null}
       </BottomSheet>
     </Page>
   );

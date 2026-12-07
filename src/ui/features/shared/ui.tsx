@@ -4,6 +4,7 @@ import {
   TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../../../i18n/react';
 import { colors, fonts, hit, radius } from '../../theme';
 import { Button as SharedButton } from '../../components';
 
@@ -69,10 +70,11 @@ export function IconButton({ label, glyph, onPress, disabled }: { label: string;
 
 /** Top bar. Back arrow on the left (when onBack given), title, optional right-hand action. */
 export function Header({ title, onBack, right, large }: { title: string; onBack?: () => void; right?: ReactNode; large?: boolean }) {
+  const t = useT();
   return (
     <View style={s.header}>
-      {onBack ? <IconButton label="Back" glyph={'‹'} onPress={onBack} /> : null}
-      <T accessibilityRole="header" v={large ? 'h1' : 'h2'} style={{ flex: 1, marginLeft: onBack ? 4 : 0 }} numberOfLines={1}>{title}</T>
+      {onBack ? <IconButton label={t('components.back')} glyph={'‹'} onPress={onBack} /> : null}
+      <T accessibilityRole="header" v={large ? 'h1' : 'h2'} style={{ flex: 1, marginStart: onBack ? 4 : 0 }} numberOfLines={1}>{title}</T>
       {right}
     </View>
   );
@@ -134,6 +136,7 @@ export function Segmented<K extends string>({
 export function Field({
   label, error, hint, warn, ...input
 }: { label: string; error?: string | null; hint?: string; warn?: string | null } & TextInputProps) {
+  const t = useT();
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
@@ -142,7 +145,7 @@ export function Field({
         style={[s.input, error ? { borderColor: colors.danger, borderWidth: 2 } : warn ? { borderColor: colors.warning, borderWidth: 2 } : null]}
       />
       {error ? (
-        <T v="small" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{`Error: ${error}`}</T>
+        <T v="small" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{t('shared.error.prefix', { message: error })}</T>
       ) : warn ? (
         <T v="small" style={{ color: colors.warning }}>{`\u26A0 ${warn}`}</T>
       ) : hint ? <T v="small">{hint}</T> : null}
@@ -152,20 +155,22 @@ export function Field({
 
 /** Row that looks like a dropdown field; opens an option sheet. */
 export function SelectField<V extends string>({
-  label, valueLabel, options, onSelect, selected, placeholder = 'Choose',
+  label, valueLabel, options, onSelect, selected, placeholder,
 }: {
   label: string; valueLabel: string | null; options: { value: V; label: string }[];
   onSelect: (v: V) => void; selected: V | null; placeholder?: string;
 }) {
+  const t = useT();
+  const placeholderText = placeholder ?? t('shared.choose');
   const [open, setOpen] = React.useState(false);
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
       <Pressable
-        accessibilityRole="button" accessibilityLabel={`${label}: ${valueLabel ?? placeholder}`}
+        accessibilityRole="button" accessibilityLabel={t('shared.labelValue', { label, value: valueLabel ?? placeholderText })}
         onPress={() => setOpen(true)} style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
       >
-        <T style={{ fontSize: 16, color: valueLabel ? colors.ink : ui.mutedText }}>{valueLabel ?? placeholder}</T>
+        <T style={{ fontSize: 16, color: valueLabel ? colors.ink : ui.mutedText }}>{valueLabel ?? placeholderText}</T>
         <Glyph size={16}>{'▾'}</Glyph>
       </Pressable>
       <OptionSheet
@@ -204,9 +209,10 @@ export function BottomSheet({ visible, title, onClose, children, role = 'dialog'
   visible: boolean; title: string; onClose: () => void; children: ReactNode; role?: 'dialog' | 'alertdialog';
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
-      <Pressable accessibilityLabel="Close" accessibilityRole="button" style={s.scrim} onPress={onClose} />
+      <Pressable accessibilityLabel={t('components.close')} accessibilityRole="button" style={s.scrim} onPress={onClose} />
       <View accessibilityRole={role === 'alertdialog' ? 'alert' : undefined} style={[s.sheet, { paddingBottom: 24 + insets.bottom }]}>
         <View style={s.grabber} />
         <T accessibilityRole="header" v="h2" style={{ marginBottom: 8 }}>{title}</T>
@@ -245,11 +251,12 @@ export function EmptyState({ title, body, children }: { title: string; body: str
 }
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <View accessibilityRole="alert" style={[s.card, { margin: 20, gap: 10 }]}>
-      <T v="bodyMedium">Couldn&apos;t load this</T>
+      <T v="bodyMedium">{t('shared.error.loadTitle')}</T>
       <T v="small">{message}</T>
-      {onRetry ? <Btn title="Try again" kind="secondary" onPress={onRetry} /> : null}
+      {onRetry ? <Btn title={t('shared.tryAgain')} kind="secondary" onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -259,8 +266,8 @@ export function Snackbar({ message, actionLabel, onAction, onDismiss }: {
   message: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void;
 }) {
   React.useEffect(() => {
-    const t = setTimeout(onDismiss, 6000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(onDismiss, 6000);
+    return () => clearTimeout(timer);
   }, [message, onDismiss]);
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={s.snack}>
@@ -297,12 +304,12 @@ const s = StyleSheet.create({
   },
   optionRow: { minHeight: hit + 4, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   scrim: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
+  sheet: { backgroundColor: colors.surface, borderTopStartRadius: 24, borderTopEndRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 12 },
   card: { backgroundColor: ui.card, borderRadius: radius.lg, padding: 16 },
   track: { height: 12, borderRadius: 6, backgroundColor: ui.track, overflow: 'hidden' },
   snack: {
-    position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: colors.ink, borderRadius: radius.md,
-    paddingLeft: 16, paddingRight: 4, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8,
+    position: 'absolute', start: 16, end: 16, bottom: 16, backgroundColor: colors.ink, borderRadius: radius.md,
+    paddingStart: 16, paddingEnd: 4, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8,
   },
 });

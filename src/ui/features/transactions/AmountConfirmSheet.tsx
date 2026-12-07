@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useT } from '../../../i18n/react';
 import { BottomSheet, Btn, T } from '../shared/ui';
 import type { AmountCandidateView } from './amountInput';
 
@@ -13,17 +14,18 @@ export function AmountConfirmSheet({
   visible: boolean; typedText: string; candidates: AmountCandidateView[];
   onPick: (minor: number) => void; onCancel: () => void;
 }) {
+  const t = useT();
   return (
-    <BottomSheet visible={visible} title="Confirm the amount" role="alertdialog" onClose={onCancel}> {/* i18n-pending */}
+    <BottomSheet visible={visible} title={t('transactions.confirm.title')} role="alertdialog" onClose={onCancel}>
       <View style={{ gap: 12 }}>
-        <T>{`“${typedText}” can be read more than one way. Which amount do you mean?`}</T>{/* i18n-pending */}
+        <T>{t('transactions.confirm.body', { text: typedText })}</T>
         {candidates.map((c) => (
           <Btn
             key={c.minor} title={c.interpretedDisplay} kind="secondary" onPress={() => onPick(c.minor)}
-            accessibilityLabel={`Use ${c.interpretedDisplay}`} // i18n-pending
+            accessibilityLabel={t('transactions.confirm.use', { amount: c.interpretedDisplay })}
           />
         ))}
-        <Btn title="Change what I typed" kind="ghost" onPress={onCancel} accessibilityLabel="Go back and edit the amount" />{/* i18n-pending */}
+        <Btn title={t('transactions.confirm.change')} kind="ghost" onPress={onCancel} accessibilityLabel={t('transactions.confirm.changeA11y')} />
       </View>
     </BottomSheet>
   );

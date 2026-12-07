@@ -15,11 +15,13 @@ When a digest and the Project ADR disagree, the Project ADR wins; fix the digest
 | [adr-004-budget-ui.md](./adr-004-budget-ui.md) | ADR-004 Budget UI | Yes |
 | [adr-005-chat-keyword-mode.md](./adr-005-chat-keyword-mode.md) | ADR-005 Chat, keyword mode | Yes |
 | [adr-010-enum-registry.md](./adr-010-enum-registry.md) | ADR-010 Enum registry | Simplified |
-| [adr-012-multi-currency.md](./adr-012-multi-currency.md) | ADR-012 Multi-currency | Deferred |
+| [adr-012-multi-currency.md](./adr-012-multi-currency.md) | ADR-012 Multi-currency | Yes (v2) |
+| [adr-014-sync-clock-skew-digest.md](./adr-014-sync-clock-skew-digest.md) | ADR-014 Sync clock skew | Yes (v2) |
+| [implementation-status.md](./implementation-status.md) | All ADRs | Status map, deviations, open decisions |
 | [mvp-0001-scope-and-deviations.md](./mvp-0001-scope-and-deviations.md) | New | MVP scope, deviations |
 
-## Not digested (not in MVP, read in the Project)
+## Not digested (read in the Project; status of each in implementation-status.md)
 ADR-002 OCR spike (needs real devices and receipts) · ADR-006 local LLM chat · ADR-007 accounts and sync ·
 ADR-008 payments · ADR-009 polish/backup · ADR-011 wallet capture · ADR-013 receipt image sync ·
-ADR-014 clock skew · ADR-015 synced preferences · ADR-016 recurring and transfers ·
+ADR-015 synced preferences · ADR-016 recurring and transfers ·
 ADR-017 currencies and languages · ADR-018 E2EE chat sync.

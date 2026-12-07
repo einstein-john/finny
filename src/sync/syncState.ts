@@ -25,7 +25,29 @@ export function writeCursor(db: SqlDb, cursor: string, now: number): void {
   db.run('UPDATE sync_state SET cursor = ?, last_synced_at = ?, updated_at = ? WHERE id = 1', [cursor, now, now]);
 }
 
+const EPOCH_KEY = 'sync.epoch';
+export const PARKED_KEY = 'sync.parked_rows';
+
+/** Per-binding epoch (app_settings). Bumped on sign-out; part of the insert idempotency keys of re-queued rows. */
+export function readSyncEpoch(db: SqlDb): number {
+  const r = db.get<{ value_json: string }>('SELECT value_json FROM app_settings WHERE key = ?', [EPOCH_KEY]);
+  try {
+    const v: unknown = r ? JSON.parse(r.value_json) : 0;
+    return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  } catch { return 0; }
+}
+
+export function bumpSyncEpoch(db: SqlDb, now: number): number {
+  const next = readSyncEpoch(db) + 1;
+  db.run(
+    `INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+    [EPOCH_KEY, JSON.stringify(next), now]);
+  return next;
+}
+
 export function resetSyncState(db: SqlDb, now: number): void {
+  db.run('DELETE FROM app_settings WHERE key = ?', [PARKED_KEY]); // parked rows belong to the old binding
   db.run(
     'UPDATE sync_state SET cursor = NULL, last_synced_at = NULL, clock_offset_ms = NULL, clock_offset_at = NULL, updated_at = ? WHERE id = 1',
     [now]);

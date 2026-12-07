@@ -38,15 +38,22 @@ npx expo run:android  # or: eas build --profile development --platform ios (iOS 
 ```
 Run `npx expo install --check` once on a normal machine: package versions were pinned by hand.
 
+## Added after the MVP (v2)
+Multi-currency with transfers, recurring transactions, accounts and sync (client + Cloudflare server), JSON/CSV export and
+encrypted backup/import, five UI languages (en, tr, de, es, fr), ECB-based exchange rates with manual NGN, and the
+local-LLM plumbing (off by default). See [adr/implementation-status.md](adr/implementation-status.md) and [server.md](server.md).
+
 ## Limitations and what is unverified
-- **Nothing has run on a device or emulator.** Unit tests and type-checks cover logic only. SQLCipher key setup, secure store, biometrics and camera need a dev build on real hardware.
+- **Nothing has run on a device or emulator.** Unit tests and type-checks cover logic only. SQLCipher key setup, secure store, biometrics, camera, llama.rn and file sharing need a dev build on real hardware.
 - **No native OCR yet** (ADR-002 spike and a real-receipt benchmark are pending); the parser is tested on synthetic receipts only.
-- **No accounts, sync, payments, local LLM, multi-currency, recurring, backup/export, languages other than English.**
+- **Accounts:** the server has never been deployed and has no sign-up method enabled; the app shows 'Account creation is not available yet'.
+- **Local LLM:** the ADR-006 device spike has not been run; the feature is off and the model catalog is empty.
+- **Not built:** payments, receipt image sync, chat sync/E2EE, wallet capture, auto-backup, account deletion, replace-account import.
 - Chat history is in memory for now.
 - PIN hashing parameters and lockout delays are proposals; review before shipping (`docs/security-notes.md`).
 
 ## Next steps (suggested order)
-1. Dev build on a real Android phone and iPhone; verify SQLCipher and lock behaviour (ADR-001 acceptance).
-2. OCR spike with ~20 real receipts (ADR-002), then wire the native engine behind `OcrEngine`.
-3. Backup/export (ADR-009), because local mode has no recovery from a forgotten PIN.
-4. Accounts and sync (ADR-007) once the backend and sync approach are chosen.
+1. Dev build on a real Android phone and iPhone; verify SQLCipher, lock behaviour, backup file sharing.
+2. Choose the account sign-up method, deploy `server/` to Cloudflare, run the sync client against it.
+3. OCR spike with ~20 real receipts (ADR-002), then wire the native engine behind `OcrEngine`.
+4. LLM device spike (`src/llm/spikeHarness.ts`), then add a verified model entry.

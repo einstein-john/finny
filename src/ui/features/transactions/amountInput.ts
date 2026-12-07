@@ -1,18 +1,19 @@
 import { parseAmountForLocale, parseMinor } from '../../../domain/money';
+import { t } from '../../../i18n';
 
-/** Plain decimal text -> minor units, or an error message. Never goes through floats. */
+/** Plain decimal text -> minor units, or an error message (in the current UI language). Never goes through floats. */
 export function parseAmountInput(text: string, currency: string): { minor: number } | { error: string } {
-  const t = text.trim();
-  if (!t) return { error: 'Enter an amount' };
+  const trimmed = text.trim();
+  if (!trimmed) return { error: t('transactions.amount.required') };
   try {
-    const minor = parseMinor(t, currency);
-    if (minor <= 0) return { error: 'Amount must be more than zero' };
+    const minor = parseMinor(trimmed, currency);
+    if (minor <= 0) return { error: t('transactions.amount.positive') };
     return { minor };
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
-    if (msg.startsWith('Too many decimal')) return { error: `Too many decimal places for ${currency}` };
-    if (msg.includes('too large')) return { error: 'That amount is too large' };
-    return { error: 'Use digits and a decimal point, like 12.50' };
+    if (msg.startsWith('Too many decimal')) return { error: t('transactions.amount.decimals', { currency }) };
+    if (msg.includes('too large')) return { error: t('transactions.amount.tooLarge') };
+    return { error: t('transactions.amount.invalid') };
   }
 }
 
@@ -33,7 +34,7 @@ export function parseMoneyField(
 ): MoneyFieldResult {
   const res = parseAmountForLocale(text, locale, currency);
   if (res.ok) {
-    if (res.minor <= 0) return { kind: 'error', message: 'Amount must be more than zero' }; // i18n-pending
+    if (res.minor <= 0) return { kind: 'error', message: t('transactions.amount.positive') };
     return { kind: 'ok', minor: res.minor };
   }
   if (res.reason === 'ambiguous') {
@@ -43,5 +44,8 @@ export function parseMoneyField(
     }
     if (candidates.length > 0) return { kind: 'ambiguous', candidates };
   }
-  return { kind: 'error', message: res.message };
+  // The domain parser's messages are English; map its reason codes to translated text.
+  if (res.reason === 'too_many_decimals') return { kind: 'error', message: t('transactions.amount.decimals', { currency }) };
+  if (res.reason === 'too_large') return { kind: 'error', message: t('transactions.amount.tooLarge') };
+  return { kind: 'error', message: text.trim() === '' ? t('transactions.amount.required') : t('transactions.amount.invalid') };
 }

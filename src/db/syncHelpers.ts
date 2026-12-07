@@ -1,13 +1,15 @@
 import type { SqlDb, SqlParam } from '../contracts/db';
 import { SYNC_TABLES, type SyncTable, type WireRow } from '../contracts/sync';
-import { upsertOutbox } from './outbox';
+import { epochInsertKey, upsertOutbox } from './outbox';
 
 /**
  * Local -> account migration (ADR-007): marks every live row of every synced table as pending and queues an
- * 'insert' outbox row (key = record id) for each. Idempotent: re-running collapses onto the same keys.
+ * 'insert' outbox row for each. Key = record id, or `${id}:e${epoch}:insert` when a sync epoch is given (the
+ * account manager always passes one, so re-queued rows never reuse an earlier insert key). Idempotent: re-running
+ * with the same epoch collapses onto the same keys.
  * `now` is only used for the outbox created_at stamp. Returns how many rows were queued.
  */
-export function markAllPending(db: SqlDb, now: () => number = Date.now): number {
+export function markAllPending(db: SqlDb, now: () => number = Date.now, epoch?: number): number {
   return db.transaction(() => {
     let n = 0;
     for (const table of SYNC_TABLES) {
@@ -18,6 +20,7 @@ export function markAllPending(db: SqlDb, now: () => number = Date.now): number 
         const row = db.get(`SELECT * FROM ${table} WHERE id = ?`, [r.id]);
         upsertOutbox(db, {
           entity: table, recordId: r.id, operation: 'insert', payload: row, baseVersion: r.base_version, createdAt: now(),
+          ...(epoch === undefined ? {} : { idempotencyKey: epochInsertKey(r.id, epoch) }),
         });
         n++;
       }

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Card, Divider, Icon, Row, Screen } from '../../components';
 import { useServices } from '../../providers';
 import { money as formatMinor } from '../shared/format';
@@ -11,6 +12,7 @@ interface Item { account: Account; balanceMinor: number }
 
 export function AccountsScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const [active, setActive] = useState<Item[]>([]);
   const [archived, setArchived] = useState<Account[]>([]);
@@ -34,28 +36,28 @@ export function AccountsScreen() {
 
   return (
     <Screen
-      title="Accounts"
+      title={t('accounts.title')}
       onBack={() => router.back()}
-      action={{ icon: 'plus', label: 'New account', onPress: () => router.push('/accounts/form') }}
+      action={{ icon: 'plus', label: t('accounts.new'), onPress: () => router.push('/accounts/form') }}
       scroll
     >
-      {error ? <AppText tone="danger" accessibilityRole="alert">Could not load your accounts. Go back and try again.</AppText> : null}
+      {error ? <AppText tone="danger" accessibilityRole="alert">{t('accounts.loadError')}</AppText> : null}
       {active.length > 0 ? (
         <Card padded style={{ gap: 6 }}>
           {[...totals.entries()].map(([cur, minor]) => (
-            <View key={cur} accessible accessibilityLabel={`Total in ${cur}, ${formatMinor(minor, cur)}`} style={{ gap: 4 }}>
-              <AppText variant="label" tone="muted">{`Total in ${cur}`}</AppText>
+            <View key={cur} accessible accessibilityLabel={t('accounts.totalA11y', { currency: cur, amount: formatMinor(minor, cur) })} style={{ gap: 4 }}>
+              <AppText variant="label" tone="muted">{t('accounts.total', { currency: cur })}</AppText>
               <AppText style={{ fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.6 }}>{formatMinor(minor, cur)}</AppText>
             </View>
           ))}
-          {totals.size > 1 ? <AppText variant="caption" tone="muted">Accounts in different currencies are shown separately.</AppText> : null}
+          {totals.size > 1 ? <AppText variant="caption" tone="muted">{t('accounts.mixed')}</AppText> : null}
         </Card>
       ) : null}
 
       {active.length === 0 && !error ? (
         <Card padded>
-          <AppText variant="bodyStrong">No accounts yet</AppText>
-          <AppText variant="caption" tone="muted">Add an account to start tracking balances.</AppText>
+          <AppText variant="bodyStrong">{t('accounts.empty.title')}</AppText>
+          <AppText variant="caption" tone="muted">{t('accounts.empty.body')}</AppText>
         </Card>
       ) : (
         <Card>
@@ -66,12 +68,12 @@ export function AccountsScreen() {
                 {idx > 0 ? <Divider /> : null}
                 <Row
                   title={account.name}
-                  subtitle={`${meta.label} · ${account.currency}`}
+                  subtitle={t('accounts.row.subtitle', { type: t(meta.labelKey), currency: account.currency })}
                   leading={<Icon name={meta.icon} size={20} />}
                   value={formatMinor(balanceMinor, account.currency)}
                   onPress={() => router.push({ pathname: '/accounts/form', params: { id: account.id } })}
-                  accessibilityLabel={`${account.name}, ${meta.label}, balance ${formatMinor(balanceMinor, account.currency)}`}
-                  accessibilityHint="Opens the account to edit it"
+                  accessibilityLabel={t('accounts.row.a11y', { name: account.name, type: t(meta.labelKey), balance: formatMinor(balanceMinor, account.currency) })}
+                  accessibilityHint={t('accounts.row.hint')}
                 />
               </React.Fragment>
             );
@@ -82,11 +84,11 @@ export function AccountsScreen() {
       <Pressable
         onPress={() => setShowArchived((v) => !v)}
         accessibilityRole="button"
-        accessibilityLabel={`Archived accounts, ${archived.length}`}
+        accessibilityLabel={t('accounts.archived.a11y', { count: archived.length })}
         accessibilityState={{ expanded: showArchived }}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        <AppText variant="label" tone="muted" style={{ flex: 1 }}>{`Archived (${archived.length})`}</AppText>
+        <AppText variant="label" tone="muted" style={{ flex: 1 }}>{t('accounts.archived.toggle', { count: archived.length })}</AppText>
         <Icon name={showArchived ? 'down' : 'chevron'} size={20} />
       </Pressable>
       {showArchived && archived.length > 0 ? (
@@ -94,7 +96,7 @@ export function AccountsScreen() {
           {archived.map((a, idx) => (
             <React.Fragment key={a.id}>
               {idx > 0 ? <Divider /> : null}
-              <Row title={a.name} subtitle={`${accountTypeMeta(a.type).label} · ${a.currency} · Archived`} leading={<Icon name={accountTypeMeta(a.type).icon} size={20} />} />
+              <Row title={a.name} subtitle={t('accounts.archived.subtitle', { type: t(accountTypeMeta(a.type).labelKey), currency: a.currency })} leading={<Icon name={accountTypeMeta(a.type).icon} size={20} />} />
             </React.Fragment>
           ))}
         </Card>

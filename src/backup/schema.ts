@@ -1,6 +1,7 @@
 import {
   BACKUP_SETTING_KEYS, BACKUP_TABLES, type BackupRow, type BackupSettingRow, type BackupTable,
 } from '../contracts/backup';
+import { FIELD_LIMITS } from '../contracts/limits';
 import { isSupportedCurrency } from '../domain/currency';
 import { isPeriodStart, isValidDate } from '../domain/dates';
 import { isValid, normalizeEnum } from '../domain/enums';
@@ -51,18 +52,23 @@ function uuid(r: BackupRow, f: string): string {
   return v as string;
 }
 const uuidOrNull = (r: BackupRow, f: string): string | null => (r[f] === null ? null : uuid(r, f));
+/**
+ * Text fields are CLIPPED to the shared limit (src/contracts/limits.ts), not rejected: backups made before the
+ * limits were unified may hold longer names, and refusing to restore a whole backup over one long note would
+ * lose the user's data. Required text must still be non-empty. Clipping is by UTF-16 unit like the services.
+ */
 function text(r: BackupRow, f: string, max: number): string {
   const v = r[f];
   if (typeof v !== 'string' || v.trim() === '') fail(f, 'required text');
-  if ((v as string).length > max) fail(f, 'too long');
-  return v as string;
+  const clipped = (v as string).slice(0, max);
+  if (clipped.trim() === '') fail(f, 'required text');
+  return clipped;
 }
 function textOrNull(r: BackupRow, f: string, max: number): string | null {
   const v = r[f];
   if (v === null) return null;
   if (typeof v !== 'string') return fail(f, 'must be text');
-  if (v.length > max) fail(f, 'too long');
-  return v;
+  return v.slice(0, max);
 }
 function integer(r: BackupRow, f: string): number {
   if (!int(r[f])) fail(f, 'must be an integer');
@@ -99,21 +105,21 @@ function rowChecks(table: BackupTable, r: BackupRow): BackupRow {
   const o: BackupRow = { id: uuid(r, 'id') };
   switch (table) {
     case 'accounts':
-      o.name = text(r, 'name', 200); o.type = enumOf(r, 'type', 'account_type'); o.currency = currency(r, 'currency');
+      o.name = text(r, 'name', FIELD_LIMITS.name); o.type = enumOf(r, 'type', 'account_type'); o.currency = currency(r, 'currency');
       o.opening_balance_minor = integer(r, 'opening_balance_minor'); o.is_archived = bool01(r, 'is_archived');
       o.sort_order = integer(r, 'sort_order');
       break;
     case 'categories':
-      o.name = text(r, 'name', 200); o.kind = enumOf(r, 'kind', 'category_kind'); o.parent_id = uuidOrNull(r, 'parent_id');
+      o.name = text(r, 'name', FIELD_LIMITS.name); o.kind = enumOf(r, 'kind', 'category_kind'); o.parent_id = uuidOrNull(r, 'parent_id');
       if (o.parent_id === o.id) fail('parent_id', 'cannot be itself');
-      o.icon = textOrNull(r, 'icon', 100); o.color = textOrNull(r, 'color', 100);
+      o.icon = textOrNull(r, 'icon', FIELD_LIMITS.icon); o.color = textOrNull(r, 'color', FIELD_LIMITS.color);
       o.is_archived = bool01(r, 'is_archived'); o.sort_order = integer(r, 'sort_order');
       break;
     case 'transactions': {
       o.account_id = uuid(r, 'account_id'); o.category_id = uuidOrNull(r, 'category_id');
       o.kind = enumOf(r, 'kind', 'transaction_kind'); o.amount_minor = minor(r, 'amount_minor');
       o.currency = currency(r, 'currency'); o.occurred_on = date(r, 'occurred_on');
-      o.merchant = textOrNull(r, 'merchant', 200); o.note = textOrNull(r, 'note', 2000);
+      o.merchant = textOrNull(r, 'merchant', FIELD_LIMITS.merchant); o.note = textOrNull(r, 'note', FIELD_LIMITS.note);
       o.source = enumOf(r, 'source', 'transaction_source');
       o.account_amount_minor = minorOrNull(r, 'account_amount_minor');
       o.to_account_id = uuidOrNull(r, 'to_account_id'); o.to_amount_minor = minorOrNull(r, 'to_amount_minor');
@@ -127,7 +133,7 @@ function rowChecks(table: BackupTable, r: BackupRow): BackupRow {
       break;
     }
     case 'transaction_items':
-      o.transaction_id = uuid(r, 'transaction_id'); o.name = text(r, 'name', 200); o.amount_minor = minor(r, 'amount_minor');
+      o.transaction_id = uuid(r, 'transaction_id'); o.name = text(r, 'name', FIELD_LIMITS.itemName); o.amount_minor = minor(r, 'amount_minor');
       o.quantity = minor(r, 'quantity'); o.category_id = uuidOrNull(r, 'category_id');
       break;
     case 'budgets':
@@ -140,7 +146,7 @@ function rowChecks(table: BackupTable, r: BackupRow): BackupRow {
       o.to_account_id = uuidOrNull(r, 'to_account_id'); o.category_id = uuidOrNull(r, 'category_id');
       o.amount_minor = minor(r, 'amount_minor'); o.currency = currency(r, 'currency');
       o.account_amount_minor = minorOrNull(r, 'account_amount_minor'); o.to_amount_minor = minorOrNull(r, 'to_amount_minor');
-      o.merchant = textOrNull(r, 'merchant', 200); o.note = textOrNull(r, 'note', 2000);
+      o.merchant = textOrNull(r, 'merchant', FIELD_LIMITS.merchant); o.note = textOrNull(r, 'note', FIELD_LIMITS.note);
       o.frequency = enumOf(r, 'frequency', 'recurrence_frequency');
       if (!int(r.interval) || r.interval < 1) fail('interval', 'must be an integer >= 1');
       o.interval = r.interval as number; o.start_on = date(r, 'start_on');

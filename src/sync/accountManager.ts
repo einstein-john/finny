@@ -2,7 +2,7 @@ import type { SqlDb } from '../contracts/db';
 import { SYNC_TABLES, type SyncReport, type SyncTransport, type TokenStore } from '../contracts/sync';
 import { markAllPending } from '../db/syncHelpers';
 import type { SyncEngine } from './engine';
-import { resetSyncState } from './syncState';
+import { bumpSyncEpoch, readSyncEpoch, resetSyncState } from './syncState';
 
 export type AccountState = 'signed_out' | 'signed_in';
 export type MigrationChoice = 'merge' | 'replace_local' | 'replace_account';
@@ -103,6 +103,7 @@ export class AccountSyncManager {
       db.run('DELETE FROM app_settings WHERE key = ?', [ENABLED_KEY]);
       resetSyncState(db, this.now());
       this.dropAccountBinding();
+      bumpSyncEpoch(db, this.now()); // re-queued inserts after the next sign-in get fresh idempotency keys
     });
   }
 
@@ -129,7 +130,7 @@ export class AccountSyncManager {
     this.d.db.transaction(() => {
       resetSyncState(this.d.db, this.now());
       this.dropAccountBinding();
-      markAllPending(this.d.db, this.now);
+      markAllPending(this.d.db, this.now, readSyncEpoch(this.d.db));
     });
   }
 

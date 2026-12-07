@@ -1,4 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
+import { jest } from '@jest/globals';
+jest.setTimeout(30_000); // scrypt N=2^17 (~1 s per derive) on encrypted cases
 import { randomBytes as nodeRandom } from 'crypto';
 import { BackupError, type BackupDocument } from '../contracts/backup';
 import type { SqlDb } from '../contracts/db';

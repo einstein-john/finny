@@ -24,6 +24,11 @@ export interface StoredRow {
 export interface IdempotencyRecord {
   key: string;
   result: PushResultItem;
+  /**
+   * SHA-256 hex of the canonical change payload (table, id, operation, row, baseVersion) the result belongs to.
+   * A repeated key only replays `result` when the new payload hashes the same; null = legacy record (no replay).
+   */
+  payloadHash: string | null;
 }
 
 /**
@@ -102,10 +107,18 @@ export class ConcurrentWriteError extends Error {
 export interface SyncStore {
   getRows(userId: string, table: SyncTable, ids: readonly string[]): Promise<StoredRow[]>;
   getIdempotency(userId: string, deviceId: string, keys: readonly string[]): Promise<IdempotencyRecord[]>;
+  /** Which of these row ids exist for the user (any synced table). Returns "<table>/<id>" keys. One query per chunk of ids. */
+  getExistingRefs(userId: string, ids: readonly string[]): Promise<Set<string>>;
+  /** Number of synced rows (tombstones included) the user stores; used for the per-user quota. */
+  countRows(userId: string): Promise<number>;
   /** Atomic. Throws ConcurrentWriteError on a version/unique race, any other error is internal. */
   commit(plan: CommitPlan): Promise<void>;
   pullRows(userId: string, afterSeq: number, limit: number): Promise<PulledRow[]>;
   pullNotices(userId: string, deviceId: string, afterId: number, limit: number): Promise<StoredNotice[]>;
-  touchDevice(userId: string, deviceId: string, now: number): Promise<void>;
+  /**
+   * Registers/refreshes the device. Resolves false (and writes nothing) when this would be a NEW device beyond
+   * `maxDevices` for the user; known devices always resolve true.
+   */
+  touchDevice(userId: string, deviceId: string, now: number, maxDevices: number): Promise<boolean>;
   purgeExpired(policy: RetentionPolicy): Promise<void>;
 }

@@ -41,6 +41,18 @@ export class D1SyncStore implements SyncStore {
     return out;
   }
 
+  async getExistingRefs(userId: string, ids: readonly string[]): Promise<Set<string>> {
+    const out = new Set<string>();
+    for (const part of q.chunk(ids)) {
+      for (const r of await this.all(q.selectExistingRefs(userId, part))) out.add(`${String(r.table_name)}/${String(r.id)}`);
+    }
+    return out;
+  }
+
+  async countRows(userId: string): Promise<number> {
+    return Number((await this.all(q.countRowsStmt(userId)))[0]?.n ?? 0);
+  }
+
   async commit(plan: CommitPlan): Promise<void> {
     const stmts = q.commitStatements(plan);
     if (stmts.length === 0) return;
@@ -59,8 +71,9 @@ export class D1SyncStore implements SyncStore {
     return (await this.all(q.selectNotices(userId, deviceId, afterId, limit))).map(q.toNotice);
   }
 
-  async touchDevice(userId: string, deviceId: string, now: number): Promise<void> {
-    await this.prep(q.upsertDevice(userId, deviceId, now)).run();
+  async touchDevice(userId: string, deviceId: string, now: number, maxDevices: number): Promise<boolean> {
+    const res = await this.prep(q.upsertDevice(userId, deviceId, now, maxDevices)).run();
+    return (res.meta?.changes ?? 0) > 0;
   }
 
   async purgeExpired(policy: RetentionPolicy): Promise<void> {

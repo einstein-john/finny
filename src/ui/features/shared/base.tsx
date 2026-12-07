@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { Account, Category, Transaction } from '../../../contracts/services';
+import { useT } from '../../../i18n/react';
 import { colors, hit } from '../../theme';
 import { useServices } from './deps';
 import { money, signedMoney } from './format';
@@ -25,6 +26,7 @@ export interface BaseData {
 /** Accounts + categories, refreshed on focus. Shared by every money screen. */
 export function useBaseData() {
   const services = useServices();
+  const t = useT();
   return useFocusData<BaseData>(() => {
     const accounts = services.accounts.list();
     const categories = services.categories.list();
@@ -40,36 +42,41 @@ export function useBaseData() {
       accounts, categories, defaultAccount,
       currency,
       reportingCurrency: readReportingCurrency(services, currency),
-      accountName: (id) => accountMap.get(id) ?? 'Unknown account',
+      accountName: (id) => accountMap.get(id) ?? t('shared.unknownAccount'),
       accountCurrency: (id) => currencyMap.get(id),
-      categoryName: (id) => (id ? categoryMap.get(id) ?? 'Uncategorised' : 'Uncategorised'),
+      categoryName: (id) => (id ? categoryMap.get(id) ?? t('shared.uncategorised') : t('shared.uncategorised')),
     };
-  }, [services]);
+  }, [services, t]);
 }
 
 /** One transaction row (design: 40px initial badge, merchant, "Category · Account", signed amount). */
 export function TransactionRow({
   tx, base, onPress,
 }: { tx: Transaction; base: BaseData; onPress: () => void }) {
+  const t = useT();
   const isTransfer = tx.kind === 'transfer';
   const fromName = base.accountName(tx.accountId);
-  const toName = tx.toAccountId ? base.accountName(tx.toAccountId) : 'Unknown account';
+  const toName = tx.toAccountId ? base.accountName(tx.toAccountId) : t('shared.unknownAccount');
   const category = base.categoryName(tx.categoryId);
-  const title = isTransfer ? `${fromName} → ${toName}` : tx.merchant || tx.note || category;
-  const subtitle = isTransfer ? `Transfer${tx.note ? ` · ${tx.note}` : ''}` : `${category} · ${fromName}`; // i18n-pending
+  const title = isTransfer ? t('shared.transferPair', { from: fromName, to: toName }) : tx.merchant || tx.note || category;
+  const subtitle = isTransfer
+    ? (tx.note ? t('shared.row.transferNote', { note: tx.note }) : t('shared.kind.transfer'))
+    : t('shared.dotJoin', { first: category, second: fromName });
   const amount = signedMoney(tx.kind, tx.amountMinor, tx.currency);
   // Transfers between currencies show what arrives; foreign-currency items show what the account was charged.
   const destCurrency = tx.toAccountId ? base.accountCurrency(tx.toAccountId) : undefined;
   const secondary = isTransfer && tx.toAmountMinor !== null && destCurrency
     ? `→ ${money(tx.toAmountMinor, destCurrency)}`
     : !isTransfer && tx.accountAmountMinor !== null
-      ? `${money(tx.accountAmountMinor, base.accountCurrency(tx.accountId) ?? tx.currency)} charged` // i18n-pending
+      ? t('shared.row.charged', { amount: money(tx.accountAmountMinor, base.accountCurrency(tx.accountId) ?? tx.currency) })
       : null;
-  const kindWord = isTransfer ? 'Transfer' : tx.kind === 'expense' ? 'Expense' : 'Income'; // i18n-pending
+  const kindWord = isTransfer ? t('shared.kind.transfer') : tx.kind === 'expense' ? t('shared.kind.expense') : t('shared.kind.income');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${subtitle}, ${kindWord} ${amount}${secondary ? `, ${secondary}` : ''}`}
+      accessibilityLabel={secondary
+        ? t('shared.row.a11ySecondary', { title, subtitle, kind: kindWord, amount, secondary })
+        : t('shared.row.a11y', { title, subtitle, kind: kindWord, amount })}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6,

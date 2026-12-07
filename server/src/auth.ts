@@ -24,6 +24,7 @@ import { bearer } from 'better-auth/plugins';
 import { expo } from '@better-auth/expo';
 import { passkey } from '@better-auth/passkey';
 import type { D1Database } from '@cloudflare/workers-types';
+import { assertConfigured } from './config';
 
 export interface AuthEnv {
   DB: D1Database;
@@ -44,6 +45,7 @@ const list = (s: string | undefined) => (s ?? '').split(',').map((x) => x.trim()
 
 /** Options shared by the Worker and the schema generator (database injected by the caller). */
 export function authOptions(env: Omit<AuthEnv, 'DB'>, database: BetterAuthOptions['database']): BetterAuthOptions {
+  assertConfigured(env); // fail closed on missing/placeholder (REPLACE_ME) vars
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error('BETTER_AUTH_SECRET missing or too short'); // fail closed; never logged with its value
   }

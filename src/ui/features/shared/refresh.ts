@@ -1,5 +1,6 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { t } from '../../../i18n';
 
 /**
  * Tiny change bus so budget/summary/list numbers refresh right after a write (ADR-004).
@@ -43,14 +44,14 @@ export function useFocusData<T>(load: () => T, deps: readonly unknown[]): FocusD
     try {
       setState({ data: load(), error: null, loading: false });
     } catch (e) {
-      setState({ data: undefined, error: e instanceof Error ? e.message : 'Something went wrong', loading: false });
+      setState({ data: undefined, error: e instanceof Error ? e.message : t('shared.error.generic'), loading: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, dataVersion, tick]);
 
   useFocusEffect(run);
 
-  return { ...state, reload: () => setTick((t) => t + 1) };
+  return { ...state, reload: () => setTick((n) => n + 1) };
 }
 
 /**

@@ -27,13 +27,22 @@ name = "finny-sync-production"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "finny-sync-production"
-database_id = "00000000-0000-0000-0000-000000000000" # PLACEHOLDER
+database_id = "00000000-0000-0000-0000-000000000000" # REPLACE_ME (wrangler d1 create finny-sync-production)
 migrations_dir = "migrations"
 [env.production.vars]
-BETTER_AUTH_URL = "https://sync.example.invalid"   # PLACEHOLDER
-PASSKEY_RP_ID = "example.invalid"                   # PLACEHOLDER
+BETTER_AUTH_URL = "https://REPLACE_ME"   # REPLACE_ME: public https URL of the Worker, e.g. https://sync.example.com
+PASSKEY_RP_ID = "REPLACE_ME"                   # REPLACE_ME: registrable domain only, no scheme/port, e.g. example.com
 PASSKEY_RP_NAME = "Finny"
-PASSKEY_ORIGINS = "https://example.invalid"         # PLACEHOLDER
+PASSKEY_ORIGINS = "https://REPLACE_ME"         # REPLACE_ME: comma-separated https origins of the web/app host
 TRUSTED_ORIGINS = "finny://"
 [env.production.triggers]
 crons = ["17 3 * * *"]
+
+# Rate limiting for /v1/* (NOT enabled: Better Auth rate-limits /api/auth/* only). Uncomment, pick a unique
+# namespace_id, then call the binding from the Worker (see docs/server.md "Deploy checklist"), or instead create
+# a Cloudflare dashboard rate-limiting rule on the path prefix /v1/ (e.g. 60 requests / 60 s per IP).
+# [[env.production.unsafe.bindings]]
+# name = "SYNC_RATE_LIMITER"
+# type = "ratelimit"
+# namespace_id = "1001"
+# simple = { limit = 60, period = 60 }

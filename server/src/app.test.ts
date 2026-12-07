@@ -88,7 +88,7 @@ describe('payload limits and malformed input', () => {
 
   it('returns a generic message for internal errors and logs only server-side', async () => {
     const broken = { getIdempotency: async () => { throw new Error('SQLITE_IOERR at /var/db secret-path'); } } as unknown as SyncStore;
-    const { call, errors } = makeApp({ ...broken, touchDevice: async () => undefined } as SyncStore);
+    const { call, errors } = makeApp({ ...broken, touchDevice: async () => true } as SyncStore);
     const res = await call('/v1/sync/push', { deviceId: DEV_A, changes: [change(TX1, 0, T0)] }, 'token-a');
     expect(res.status).toBe(500);
     const text = await res.text();

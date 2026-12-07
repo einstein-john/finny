@@ -2,7 +2,7 @@
  * Model download manager (ADR-006). Wi-Fi only by default, https only, SHA-256 verified before a model is marked ready.
  * File/network/hash access goes through ModelFilePort so the logic is unit-testable; expoModelFiles.ts is the real adapter.
  */
-import { isHttpsUrl, validateCatalogEntry, type ModelCatalogEntry } from './modelCatalog';
+import { isHttpsUrl, isSafeModelId, validateCatalogEntry, type ModelCatalogEntry } from './modelCatalog';
 import type { LlmModelsRepo } from './modelsRepo';
 
 export type ModelErrorCode = 'insecure_url' | 'invalid_entry' | 'wifi_required' | 'checksum_mismatch' | 'cancelled' | 'download_failed' | 'not_found' | 'already_downloading';
@@ -52,12 +52,21 @@ interface Active { entry: ModelCatalogEntry; opts: DownloadOptions; handle?: Dow
 export function createModelManager(deps: ModelManagerDeps) {
   const { repo, files, isOnWifi, modelsDir, now } = deps;
   const active = new Map<string, Active>();
-  const pathsFor = (id: string) => ({ final: `${modelsDir}/${id}.gguf`, part: `${modelsDir}/${id}.gguf.part` });
+  const pathsFor = (id: string) => {
+    if (!isSafeModelId(id)) throw new ModelError('invalid_entry', 'unsafe model id');
+    return { final: `${modelsDir}/${id}.gguf`, part: `${modelsDir}/${id}.gguf.part` };
+  };
 
   async function run(state: Active): Promise<string> {
     const { entry } = state;
     const { final, part } = pathsFor(entry.id);
-    const handle = files.startDownload(entry.url, part, (w, t) => state.opts.onProgress?.(w, t), state.resumeToken);
+    // Size cap: a server (or a swapped URL) must not fill the disk beyond the catalog's declared size (+2%).
+    const maxBytes = Math.ceil(entry.sizeBytes * 1.02);
+    let tooLarge = false;
+    const handle: DownloadHandle = files.startDownload(entry.url, part, (w, t) => {
+      if (!tooLarge && (w > maxBytes || t > maxBytes)) { tooLarge = true; handle.cancel(); }
+      state.opts.onProgress?.(w, t);
+    }, state.resumeToken);
     state.handle = handle;
     let outcome: 'completed' | 'paused';
     try {
@@ -65,6 +74,7 @@ export function createModelManager(deps: ModelManagerDeps) {
     } catch (e) {
       active.delete(entry.id);
       files.remove(part);
+      if (tooLarge) { repo.setStatus(entry.id, 'failed'); throw new ModelError('download_failed', 'file larger than declared size'); }
       if (state.cancelled) { repo.delete(entry.id); throw new ModelError('cancelled'); }
       repo.setStatus(entry.id, 'failed');
       throw new ModelError('download_failed', e instanceof Error ? e.message : String(e));

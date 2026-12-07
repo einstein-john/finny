@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../../i18n/react';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { palette } from './palette';
@@ -15,17 +16,18 @@ export interface SheetProps {
 /** Bottom sheet. Scrim tap, hardware back and the Close button all dismiss. */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(15,61,46,0.45)' }} />
-        <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, minHeight: 56 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('components.close')} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(15,61,46,0.45)' }} />
+        <View style={{ backgroundColor: '#FFFFFF', borderTopStartRadius: 20, borderTopEndRadius: 20, maxHeight: '75%', paddingBottom: insets.bottom + 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: 20, paddingEnd: 8, minHeight: 56 }}>
             <AppText variant="heading" accessibilityRole="header" style={{ flex: 1 }}>{title}</AppText>
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t('components.close')}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
               <Icon name="close" size={18} color={palette.textMuted} />

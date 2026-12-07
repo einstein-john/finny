@@ -32,3 +32,30 @@ export function toWireRow(table: SyncTable, row: Record<string, unknown>): WireR
   }
   return out;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+const MAX_WIRE_STRING = 10_000;
+
+/**
+ * The server is NOT trusted by the client (a compromised or buggy server must not be able to wedge or corrupt a
+ * device). Returns a copy holding only whitelisted own columns with primitive values, or null when the row is
+ * unusable: not a plain object, id mismatch, a non-finite number, an oversized string or a non-primitive value.
+ * Unknown extra columns are ignored (a newer server may add some), never written.
+ */
+export function sanitizeWireRow(table: SyncTable, id: string, raw: unknown): WireRow | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  if (Object.hasOwn(src, 'id') && src.id !== id) return null;
+  const out: WireRow = {};
+  for (const c of WIRE_COLUMNS[table]) {
+    if (!Object.hasOwn(src, c)) continue;
+    const v = src[c];
+    if (v === null) out[c] = null;
+    else if (typeof v === 'string') { if (v.length > MAX_WIRE_STRING) return null; out[c] = v; }
+    else if (typeof v === 'number') { if (!Number.isFinite(v)) return null; out[c] = v; }
+    else return null;
+  }
+  out.id = id;
+  return out;
+}

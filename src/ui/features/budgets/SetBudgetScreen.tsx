@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
@@ -16,6 +17,7 @@ type Scope = 'category' | 'overall';
 /** Design: SetBudget. Monthly, no rollover; a budget keeps the currency it was made in. */
 export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categoryParam, amount: amountParam }: { budgetId?: string; month?: string; categoryId?: string; amount?: string }) {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const base = baseQ.data;
@@ -33,8 +35,8 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
   const [error, setError] = useState<{ amount?: string; category?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
 
-  if (baseQ.error) return <Page><Header title="Set budget" onBack={() => router.back()} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
-  if (!base) return <Page><Header title="Set budget" onBack={() => router.back()} /></Page>;
+  if (baseQ.error) return <Page><Header title={t('budgets.set.title')} onBack={() => router.back()} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
+  if (!base) return <Page><Header title={t('budgets.set.title')} onBack={() => router.back()} /></Page>;
 
   const currency = existing?.currency ?? currencyChoice ?? base.reportingCurrency;
   const currencyOptions = enabledCurrencies().map((c) => ({ value: c.code, label: c.code }));
@@ -49,7 +51,7 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
     const next: typeof error = {};
     const amount = parseMoneyField(amountText, currency, uiLocale(), confirmed.current);
     if (amount.kind === 'error') next.amount = amount.message;
-    if (scope === 'category' && !categoryId) next.category = 'Choose a category';
+    if (scope === 'category' && !categoryId) next.category = t('budgets.set.chooseCategory');
     setError(next);
     if (Object.keys(next).length) return;
     if (amount.kind === 'ambiguous') { setPending({ text: amountText, candidates: amount.candidates }); return; }
@@ -61,7 +63,7 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
       notifyDataChanged();
       router.back();
     } catch (e) {
-      setError({ form: e instanceof Error ? e.message : 'Could not save the budget' });
+      setError({ form: e instanceof Error ? e.message : t('budgets.set.saveError') });
       setBusy(false);
     }
   };
@@ -73,57 +75,57 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
       notifyDataChanged();
       router.back();
     } catch (e) {
-      setError({ form: e instanceof Error ? e.message : 'Could not remove the budget' });
+      setError({ form: e instanceof Error ? e.message : t('budgets.set.removeError') });
     }
   };
 
   return (
     <Page>
-      <Header title={existing ? 'Edit budget' : 'Set budget'} onBack={() => router.back()} />
+      <Header title={existing ? t('budgets.set.editTitle') : t('budgets.set.title')} onBack={() => router.back()} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
           {existing ? null : (
             <Segmented
-              label="Budget for" value={scope}
-              options={[{ key: 'category', label: 'Category' }, { key: 'overall', label: 'Overall' }]}
+              label={t('budgets.set.for')} value={scope}
+              options={[{ key: 'category', label: t('budgets.set.scopeCategory') }, { key: 'overall', label: t('budgets.set.scopeOverall') }]}
               onChange={setScope}
             />
           )}
           {scope === 'category' ? (
             existing ? (
-              <View style={{ gap: 6 }}><T v="label">Category</T><T>{base.categoryName(existing.categoryId)}</T></View>
+              <View style={{ gap: 6 }}><T v="label">{t('shared.field.category')}</T><T>{base.categoryName(existing.categoryId)}</T></View>
             ) : (
               <View style={{ gap: 6 }}>
                 <SelectField
-                  label="Category" valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId}
+                  label={t('shared.field.category')} valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId}
                   options={expenseCategories.map((c) => ({ value: c.id, label: c.name }))} onSelect={setCategoryId}
                 />
-                {error.category ? <T v="small" style={{ color: colors.danger }} accessibilityRole="alert">{`Error: ${error.category}`}</T> : null}
+                {error.category ? <T v="small" style={{ color: colors.danger }} accessibilityRole="alert">{t('shared.error.prefix', { message: error.category })}</T> : null}
               </View>
             )
           ) : null}
           {existing ? (
-            <View style={{ gap: 6 }}><T v="label">Month</T><T>{monthYearLabel(month)}</T></View>
+            <View style={{ gap: 6 }}><T v="label">{t('budgets.set.month')}</T><T>{monthYearLabel(month)}</T></View>
           ) : (
-            <SelectField label="Month" valueLabel={monthYearLabel(month)} selected={month} options={monthOptions} onSelect={setMonth} />
+            <SelectField label={t('budgets.set.month')} valueLabel={monthYearLabel(month)} selected={month} options={monthOptions} onSelect={setMonth} />
           )}
-          <Field label="Amount" value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0.00" error={error.amount} autoFocus={!existing} />
+          <Field label={t('budgets.set.amount')} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0.00" error={error.amount} autoFocus={!existing} />
           {existing ? (
-            <View style={{ gap: 6 }} accessible accessibilityLabel={`Currency: ${currency}. Cannot be changed.`}>
-              <T v="label">Currency</T>
+            <View style={{ gap: 6 }} accessible accessibilityLabel={t('transactions.form.currencyFixedA11y', { currency })}>
+              <T v="label">{t('shared.field.currency')}</T>
               <T>{currency}</T>
-              <T v="small">{'A budget keeps the currency it’s made in. To use another currency, create a new budget.'}</T>
+              <T v="small">{t('budgets.set.currencyFixed')}</T>
             </View>
           ) : (
             <View style={{ gap: 6 }}>
-              <SelectField label="Currency" valueLabel={currency} selected={currency} options={currencyOptions} onSelect={setCurrencyChoice} />
-              <T v="small">{'A budget keeps the currency it’s made in. Spending in other currencies is converted with the last known rate.'}</T>{/* i18n-pending */}
+              <SelectField label={t('shared.field.currency')} valueLabel={currency} selected={currency} options={currencyOptions} onSelect={setCurrencyChoice} />
+              <T v="small">{t('budgets.set.currencyNote')}</T>
             </View>
           )}
-          <T v="small">{'Budgets are monthly with no rollover: unused money doesn’t carry into next month.'}</T>
+          <T v="small">{t('budgets.set.monthlyNote')}</T>
           {error.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{error.form}</T> : null}
-          <Btn title="Save budget" busy={busy} onPress={save} />
-          {existing ? <Btn title="Remove budget" kind="danger" onPress={remove} /> : null}
+          <Btn title={t('budgets.set.save')} busy={busy} onPress={save} />
+          {existing ? <Btn title={t('budgets.set.remove')} kind="danger" onPress={remove} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
       <AmountConfirmSheet

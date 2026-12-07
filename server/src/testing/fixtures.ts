@@ -22,6 +22,12 @@ export function setup() {
   SqliteSyncStore.migrate(db);
   const store = new SqliteSyncStore(db);
   const clock = { now: T0 };
+  // The shared parent account ACC exists for both users, but at seq 0 so pulls (seq > cursor 0) never list it and
+  // existing tests keep their row counts. Tests that need a MISSING parent use another id.
+  for (const u of [USER_A, USER_B]) {
+    db.prepare(`INSERT INTO sync_rows (user_id, table_name, id, row_json, server_version, server_updated_at, edited_at, device_id, seq)
+                VALUES (?, 'accounts', ?, '{}', 1, ?, ?, 'seed-device', 0)`).run(u, ACC, T0, T0);
+  }
   const engine = new SyncEngine(store, { now: () => clock.now });
   return { db, store, engine, clock };
 }

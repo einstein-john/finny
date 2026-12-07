@@ -1,5 +1,6 @@
 import type { TransactionFilter, TransactionKind } from '../../../contracts/services';
 import { isValidDate } from '../../../domain/dates';
+import { t } from '../../../i18n';
 import { monthEndOf, monthStartOf, shiftMonths, shortMonthYear } from '../shared/format';
 
 export type RangeKey = 'this' | 'last' | 'all' | 'custom';
@@ -49,8 +50,8 @@ export function rangeLabel(f: ListFilters, today: string): string {
   switch (f.range) {
     case 'this': return shortMonthYear(thisMonth);
     case 'last': return shortMonthYear(shiftMonths(thisMonth, -1));
-    case 'custom': return f.customFrom || f.customTo ? `${f.customFrom || '…'} to ${f.customTo || '…'}` : 'Custom range';
-    default: return 'All time';
+    case 'custom': return f.customFrom || f.customTo ? t('transactions.range.customLabel', { from: f.customFrom || '…', to: f.customTo || '…' }) : t('transactions.range.customEmpty');
+    default: return t('transactions.range.all');
   }
 }
 
@@ -60,8 +61,8 @@ export function hasActiveFilters(f: ListFilters): boolean {
 
 export function customRangeError(f: ListFilters): string | null {
   if (f.range !== 'custom') return null;
-  if (f.customFrom && !isValidDate(f.customFrom)) return 'Start date must look like 2026-11-01';
-  if (f.customTo && !isValidDate(f.customTo)) return 'End date must look like 2026-11-30';
-  if (f.customFrom && f.customTo && f.customFrom > f.customTo) return 'Start date is after the end date';
+  if (f.customFrom && !isValidDate(f.customFrom)) return t('transactions.range.errStart');
+  if (f.customTo && !isValidDate(f.customTo)) return t('transactions.range.errEnd');
+  if (f.customFrom && f.customTo && f.customFrom > f.customTo) return t('transactions.range.errOrder');
   return null;
 }

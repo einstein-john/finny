@@ -2,24 +2,27 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ConvertedBudgetProgress } from '../../../contracts/services';
+import { useT } from '../../../i18n/react';
+import type { TranslateFn } from '../../../i18n';
 import { colors, fonts } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
-import { monthName, monthStartOf, money, percentOf, shiftMonths, todayISO } from '../shared/format';
+import { monthName, monthStartOf, monthYearLabel, money, percentOf, shiftMonths, todayISO } from '../shared/format';
 import { mergeRates, RatesStatusLabel, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
 import { Btn, Card, EmptyState, ErrorNotice, Header, IconButton, Page, ProgressBar, Skeleton, T } from '../shared/ui';
 
-function statusText(p: ConvertedBudgetProgress): string {
+function statusText(p: ConvertedBudgetProgress, t: TranslateFn): string {
   const cur = p.budget.currency;
   const pct = percentOf(p.spentMinor, p.budget.amountMinor);
-  if (p.overBudget) return `Over by ${money(-p.remainingMinor, cur)}`;
-  if (p.remainingMinor === 0) return 'Fully used';
-  return `${pct}%`;
+  if (p.overBudget) return t('budgets.status.over', { amount: money(-p.remainingMinor, cur) });
+  if (p.remainingMinor === 0) return t('budgets.status.full');
+  return t('shared.percent', { percent: pct });
 }
 
 export function BudgetsScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const [month, setMonth] = useState(() => monthStartOf(todayISO()));
@@ -37,7 +40,7 @@ export function BudgetsScreen() {
 
   return (
     <Page>
-      <Header title="Budgets" large right={<IconButton label="Set a budget" glyph="+" onPress={() => router.push({ pathname: '/budget/set', params: { month } })} />} />
+      <Header title={t('budgets.title')} large right={<IconButton label={t('budgets.set')} glyph="+" onPress={() => router.push({ pathname: '/budget/set', params: { month } })} />} />
       {q.error ? (
         <ErrorNotice message={q.error} onRetry={q.reload} />
       ) : !q.data ? (
@@ -45,9 +48,9 @@ export function BudgetsScreen() {
       ) : list.length === 0 ? (
         <>
           <MonthBar month={month} onChange={setMonth} />
-          <EmptyState title="No budgets yet" body={`Set a monthly limit for a category, or one for everything. Finny shows what’s left.`}>
-            <Btn title="Set a budget" onPress={() => router.push({ pathname: '/budget/set', params: { month } })} />
-            <Btn title="Ask Finny to set one" kind="secondary" onPress={() => router.push('/chat')} />
+          <EmptyState title={t('budgets.empty.title')} body={t('budgets.empty.body')}>
+            <Btn title={t('budgets.set')} onPress={() => router.push({ pathname: '/budget/set', params: { month } })} />
+            <Btn title={t('budgets.askFinny')} kind="secondary" onPress={() => router.push('/chat')} />
           </EmptyState>
         </>
       ) : (
@@ -55,19 +58,24 @@ export function BudgetsScreen() {
           <MonthBar month={month} onChange={setMonth} />
           <RatesStatusLabel rates={rates} />
           {overall ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Overall budget, ${money(overall.spentMinor, overall.budget.currency)} of ${money(overall.budget.amountMinor, overall.budget.currency)}, ${overall.overBudget ? 'over by ' + money(-overall.remainingMinor, overall.budget.currency) : money(overall.remainingMinor, overall.budget.currency) + ' left'}${overall.unconverted.count > 0 ? `. Not included: ${overall.unconverted.currencies.join(', ')}, no exchange rate` : ''}. Edit`} onPress={() => edit(overall)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t(overall.unconverted.count > 0 ? 'budgets.a11y.overallUnconverted' : 'budgets.a11y.overall', {
+                spent: money(overall.spentMinor, overall.budget.currency),
+                total: money(overall.budget.amountMinor, overall.budget.currency),
+                status: overall.overBudget ? t('budgets.status.over', { amount: money(-overall.remainingMinor, overall.budget.currency) }) : t('budgets.left', { amount: money(overall.remainingMinor, overall.budget.currency) }),
+                currencies: overall.unconverted.currencies.join(', '),
+              })} onPress={() => edit(overall)}>
               <Card style={{ gap: 10 }}>
-                <T v="caption" style={{ color: '#4A5A52' }}>{`Overall · ${monthName(month)}`}</T>
+                <T v="caption" style={{ color: '#4A5A52' }}>{t('budgets.overall', { month: monthName(month) })}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                   <T style={{ fontSize: 28, fontFamily: fonts.display }}>{money(overall.spentMinor, overall.budget.currency)}</T>
-                  <T v="small">{`of ${money(overall.budget.amountMinor, overall.budget.currency)}`}</T>
+                  <T v="small">{t('budgets.of', { amount: money(overall.budget.amountMinor, overall.budget.currency) })}</T>
                 </View>
                 <ProgressBar
                   over={overall.overBudget} percent={percentOf(overall.spentMinor, overall.budget.amountMinor)}
-                  label={`${percentOf(overall.spentMinor, overall.budget.amountMinor)} percent of overall budget used`}
+                  label={t('budgets.progress.overall', { percent: percentOf(overall.spentMinor, overall.budget.amountMinor) })}
                 />
                 <T v="bodyMedium" style={{ color: overall.overBudget ? colors.danger : colors.ink }}>
-                  {overall.overBudget ? `⚠ Over by ${money(-overall.remainingMinor, overall.budget.currency)}` : `${money(overall.remainingMinor, overall.budget.currency)} left`}
+                  {overall.overBudget ? `⚠ ${t('budgets.status.over', { amount: money(-overall.remainingMinor, overall.budget.currency) })}` : t('budgets.left', { amount: money(overall.remainingMinor, overall.budget.currency) })}
                 </T>
                 <UnconvertedNote unconverted={overall.unconverted} />
               </Card>
@@ -75,22 +83,24 @@ export function BudgetsScreen() {
           ) : null}
           {categories.map((p) => {
             const pct = percentOf(p.spentMinor, p.budget.amountMinor);
-            const name = base?.categoryName(p.budget.categoryId) ?? 'Category';
+            const name = base?.categoryName(p.budget.categoryId) ?? t('shared.field.category');
             const cur = p.budget.currency;
             return (
               <Pressable
                 key={p.budget.id} accessibilityRole="button" onPress={() => edit(p)}
-                accessibilityLabel={`${name}, ${statusText(p)}, ${money(p.spentMinor, cur)} spent of ${money(p.budget.amountMinor, cur)}${p.unconverted.count > 0 ? `. Not included: ${p.unconverted.currencies.join(', ')}, no exchange rate` : ''}. Edit`}
+                accessibilityLabel={t(p.unconverted.count > 0 ? 'budgets.a11y.categoryUnconverted' : 'budgets.a11y.category', {
+                  name, status: statusText(p, t), spent: money(p.spentMinor, cur), total: money(p.budget.amountMinor, cur), currencies: p.unconverted.currencies.join(', '),
+                })}
                 style={{ minHeight: 60, gap: 8, paddingVertical: 8 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <T v="bodyMedium" style={{ flex: 1 }}>{name}</T>
-                  <T v="caption" style={{ color: p.overBudget ? colors.danger : '#4A5A52' }}>{p.overBudget ? `⚠ ${statusText(p)}` : statusText(p)}</T>
+                  <T v="caption" style={{ color: p.overBudget ? colors.danger : '#4A5A52' }}>{p.overBudget ? `⚠ ${statusText(p, t)}` : statusText(p, t)}</T>
                 </View>
-                <ProgressBar over={p.overBudget} percent={pct} label={`${pct} percent used`} />
+                <ProgressBar over={p.overBudget} percent={pct} label={t('budgets.progress.category', { percent: pct })} />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T v="caption">{`${money(p.spentMinor, cur)} spent`}</T>
-                  <T v="small">{`of ${money(p.budget.amountMinor, cur)}`}</T>
+                  <T v="caption">{t('budgets.spent', { amount: money(p.spentMinor, cur) })}</T>
+                  <T v="small">{t('budgets.of', { amount: money(p.budget.amountMinor, cur) })}</T>
                 </View>
                 <UnconvertedNote unconverted={p.unconverted} />
               </Pressable>
@@ -103,11 +113,12 @@ export function BudgetsScreen() {
 }
 
 function MonthBar({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+  const t = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 }}>
-      <IconButton label="Previous month" glyph={'‹'} onPress={() => onChange(shiftMonths(month, -1))} />
-      <T v="bodyMedium" style={{ flex: 1, textAlign: 'center' }} accessibilityLiveRegion="polite">{`${monthName(month)} ${month.slice(0, 4)}`}</T>
-      <IconButton label="Next month" glyph={'›'} onPress={() => onChange(shiftMonths(month, 1))} />
+      <IconButton label={t('budgets.prevMonth')} glyph={'‹'} onPress={() => onChange(shiftMonths(month, -1))} />
+      <T v="bodyMedium" style={{ flex: 1, textAlign: 'center' }} accessibilityLiveRegion="polite">{monthYearLabel(month)}</T>
+      <IconButton label={t('budgets.nextMonth')} glyph={'›'} onPress={() => onChange(shiftMonths(month, 1))} />
     </View>
   );
 }

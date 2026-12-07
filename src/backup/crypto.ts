@@ -15,11 +15,15 @@ const NONCE_LEN = 12;
 const TAG_LEN = 16;
 const HEADER_LEN = 4 + 1 + 1 + 1 + 1 + 1 + SALT_LEN + NONCE_LEN;
 
-export const KDF_DEFAULT = { log2N: 15, r: 8, p: 1 } as const;
+/** Written cost: N = 2^17 (OWASP-range for scrypt r=8,p=1; ~128 MiB). Files written with 2^15..2^17 stay readable. */
+export const KDF_DEFAULT = { log2N: 17, r: 8, p: 1 } as const;
 export const MIN_PASSPHRASE_LENGTH = 8;
-/** Bounds accepted when READING a file, so a crafted header cannot force an absurd (DoS) or weak derivation. */
+/**
+ * Bounds accepted when READING a file, checked BEFORE deriving anything, so a crafted header cannot force an
+ * absurd (memory/CPU DoS) or weak derivation. 2^15 = files written by earlier builds.
+ */
 const LOG2N_MIN = 15;
-const LOG2N_MAX = 20;
+const LOG2N_MAX = 17;
 
 const DECRYPT_FAILED = 'Could not decrypt the backup. Check the passphrase, or the file may be damaged.';
 
@@ -43,6 +47,7 @@ export async function encryptBytes(
     throw new BackupError('weak_passphrase', `Passphrase must be at least ${MIN_PASSPHRASE_LENGTH} characters`);
   }
   if (kdf.log2N < LOG2N_MIN) throw new BackupError('weak_passphrase', 'KDF cost too low');
+  if (kdf.log2N > LOG2N_MAX) throw new Error('KDF cost above the readable maximum');
   const salt = randomBytes(SALT_LEN);
   const nonce = randomBytes(NONCE_LEN);
   if (salt.length !== SALT_LEN || nonce.length !== NONCE_LEN) throw new Error('Random source returned wrong length');

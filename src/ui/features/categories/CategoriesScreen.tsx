@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Card, Divider, Icon, Row, Screen, palette } from '../../components';
 import { useServices } from '../../providers';
 import { money as formatMinor } from '../shared/format';
@@ -9,7 +10,8 @@ import { colors } from '../../theme';
 import { currentPeriodStart, isIconName } from './categoryMeta';
 
 function Segmented({ value, onChange }: { value: FlowKind; onChange: (v: FlowKind) => void }) {
-  const opts: { v: FlowKind; label: string }[] = [{ v: 'expense', label: 'Expense' }, { v: 'income', label: 'Income' }];
+  const t = useT();
+  const opts: { v: FlowKind; label: string }[] = [{ v: 'expense', label: t('shared.kind.expense') }, { v: 'income', label: t('shared.kind.income') }];
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: palette.chipBg, borderRadius: 12, padding: 4 }}>
       {opts.map((o) => {
@@ -33,6 +35,7 @@ function Segmented({ value, onChange }: { value: FlowKind; onChange: (v: FlowKin
 
 export function CategoriesScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const [kind, setKind] = useState<FlowKind>('expense');
   const [cats, setCats] = useState<Category[]>([]);
@@ -75,13 +78,13 @@ export function CategoriesScreen() {
   };
 
   return (
-    <Screen title="Categories" onBack={() => router.back()} action={{ icon: 'plus', label: 'New category', onPress: () => open() }} scroll>
+    <Screen title={t('categories.title')} onBack={() => router.back()} action={{ icon: 'plus', label: t('categories.new'), onPress: () => open() }} scroll>
       <Segmented value={kind} onChange={setKind} />
-      {error ? <AppText tone="danger" accessibilityRole="alert">Could not load your categories. Go back and try again.</AppText> : null}
+      {error ? <AppText tone="danger" accessibilityRole="alert">{t('categories.loadError')}</AppText> : null}
       {ordered.length === 0 && !error ? (
         <Card padded>
-          <AppText variant="bodyStrong">{`No ${kind} categories`}</AppText>
-          <AppText variant="caption" tone="muted">Use the plus button to add one.</AppText>
+          <AppText variant="bodyStrong">{kind === 'income' ? t('categories.empty.income') : t('categories.empty.expense')}</AppText>
+          <AppText variant="caption" tone="muted">{t('categories.empty.body')}</AppText>
         </Card>
       ) : (
         <Card>
@@ -90,14 +93,17 @@ export function CategoriesScreen() {
             return (
               <React.Fragment key={cat.id}>
                 {idx > 0 ? <Divider /> : null}
-                <View style={{ marginLeft: depth * 28 }}>
+                <View style={{ marginStart: depth * 28 }}>
                   <Row
                     title={cat.name}
-                    subtitle={b ? `Budget ${formatMinor(b.amountMinor, b.currency)}` : undefined}
+                    subtitle={b ? t('categories.row.budget', { amount: formatMinor(b.amountMinor, b.currency) }) : undefined}
                     leading={leading(cat)}
                     onPress={() => open(cat.id)}
-                    accessibilityLabel={`${cat.name}${depth ? ', subcategory' : ''}${b ? `, budget ${formatMinor(b.amountMinor, b.currency)}` : ''}`}
-                    accessibilityHint="Opens the category to edit it"
+                    accessibilityLabel={t(
+                      depth ? (b ? 'categories.row.a11ySubBudget' : 'categories.row.a11ySub') : (b ? 'categories.row.a11yBudget' : 'categories.row.a11y'),
+                      { name: cat.name, amount: b ? formatMinor(b.amountMinor, b.currency) : '' },
+                    )}
+                    accessibilityHint={t('categories.row.hint')}
                   />
                 </View>
               </React.Fragment>
@@ -108,11 +114,11 @@ export function CategoriesScreen() {
       <Pressable
         onPress={() => setShowArchived((v) => !v)}
         accessibilityRole="button"
-        accessibilityLabel={`Archived categories, ${archived.length}`}
+        accessibilityLabel={t('categories.archived.a11y', { count: archived.length })}
         accessibilityState={{ expanded: showArchived }}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}
       >
-        <AppText variant="label" tone="muted" style={{ flex: 1 }}>{`Archived (${archived.length})`}</AppText>
+        <AppText variant="label" tone="muted" style={{ flex: 1 }}>{t('categories.archived.toggle', { count: archived.length })}</AppText>
         <Icon name={showArchived ? 'down' : 'chevron'} size={20} />
       </Pressable>
       {showArchived && archived.length > 0 ? (
@@ -120,7 +126,7 @@ export function CategoriesScreen() {
           {archived.map((c, idx) => (
             <React.Fragment key={c.id}>
               {idx > 0 ? <Divider /> : null}
-              <Row title={c.name} subtitle="Archived" leading={leading(c)} />
+              <Row title={c.name} subtitle={t('categories.archived.subtitle')} leading={leading(c)} />
             </React.Fragment>
           ))}
         </Card>

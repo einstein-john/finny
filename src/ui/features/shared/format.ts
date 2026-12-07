@@ -3,12 +3,19 @@ import type { TransactionKind } from '../../../contracts/services';
 import { exponentOf } from '../../../domain/currency';
 import { formatMoneyForLocale, getLocaleSeparators } from '../../../domain/money';
 import { nextPeriodStart } from '../../../domain/dates';
+import { t, type MessageKey } from '../../../i18n';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+// Names are looked up in the current UI language at call time (global `t`), so these helpers keep plain string signatures.
+const WEEKDAYS: readonly MessageKey[] = [
+  'shared.weekday.0', 'shared.weekday.1', 'shared.weekday.2', 'shared.weekday.3', 'shared.weekday.4', 'shared.weekday.5', 'shared.weekday.6',
+];
+const MONTHS: readonly MessageKey[] = [
+  'shared.month.short.1', 'shared.month.short.2', 'shared.month.short.3', 'shared.month.short.4', 'shared.month.short.5', 'shared.month.short.6',
+  'shared.month.short.7', 'shared.month.short.8', 'shared.month.short.9', 'shared.month.short.10', 'shared.month.short.11', 'shared.month.short.12',
+];
+const MONTHS_LONG: readonly MessageKey[] = [
+  'shared.month.long.1', 'shared.month.long.2', 'shared.month.long.3', 'shared.month.long.4', 'shared.month.long.5', 'shared.month.long.6',
+  'shared.month.long.7', 'shared.month.long.8', 'shared.month.long.9', 'shared.month.long.10', 'shared.month.long.11', 'shared.month.long.12',
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,35 +49,40 @@ export function monthEndOf(periodStart: string): string {
 }
 
 export function monthName(periodStart: string): string {
-  return MONTHS_LONG[Number(periodStart.slice(5, 7)) - 1];
+  return t(MONTHS_LONG[Number(periodStart.slice(5, 7)) - 1]);
+}
+
+/** Abbreviated month name ("Nov"). */
+export function monthShortName(periodStart: string): string {
+  return t(MONTHS[Number(periodStart.slice(5, 7)) - 1]);
 }
 
 export function monthYearLabel(periodStart: string): string {
-  return `${monthName(periodStart)} ${periodStart.slice(0, 4)}`;
+  return t('shared.date.monthYear', { month: monthName(periodStart), year: periodStart.slice(0, 4) });
 }
 
 export function shortMonthYear(periodStart: string): string {
-  return `${MONTHS[Number(periodStart.slice(5, 7)) - 1]} ${periodStart.slice(0, 4)}`;
+  return t('shared.date.monthYear', { month: monthShortName(periodStart), year: periodStart.slice(0, 4) });
 }
 
 function weekdayOf(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return t(WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]);
 }
 
-/** "Sat 14 Nov" */
+/** "Sat 14 Nov" (word order follows the UI language). */
 export function shortDate(iso: string): string {
-  return `${weekdayOf(iso)} ${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+  return t('shared.date.short', { weekday: weekdayOf(iso), day: Number(iso.slice(8, 10)), month: monthShortName(iso) });
 }
 
 /** "Sat 14 Nov 2026" */
 export function longDate(iso: string): string {
-  return `${shortDate(iso)} ${iso.slice(0, 4)}`;
+  return t('shared.date.long', { date: shortDate(iso), year: iso.slice(0, 4) });
 }
 
 /** Day-group header: "Today · Sun 15 Nov" or "Sat 14 Nov". */
 export function dayHeader(iso: string, today: string): string {
-  return iso === today ? `Today · ${shortDate(iso)}` : shortDate(iso);
+  return iso === today ? t('shared.date.todayHeader', { date: shortDate(iso) }) : shortDate(iso);
 }
 
 /** Device locale tag for number formatting and parsing (src/i18n is not wired into the UI yet). */
@@ -102,11 +114,11 @@ export function signedMoney(kind: TransactionKind, minor: number, currency: stri
 /** Short, human label for the rates status shown on summary screens. */
 export function ratesLabel(status: RatesStatus, oldestRateDate: string | null): string {
   switch (status) {
-    case 'fresh': return 'Rates up to date'; // i18n-pending
-    case 'last_known': return oldestRateDate ? `Last known rates · ${shortDate(oldestRateDate)}` : 'Last known rates'; // i18n-pending
-    case 'old': return oldestRateDate ? `Old rates · ${shortDate(oldestRateDate)}` : 'Old rates'; // i18n-pending
-    case 'manual': return 'Manual rate used'; // i18n-pending
-    default: return 'No rate available'; // i18n-pending
+    case 'fresh': return t('shared.rates.fresh');
+    case 'last_known': return oldestRateDate ? t('shared.rates.lastKnownDate', { date: shortDate(oldestRateDate) }) : t('shared.rates.lastKnown');
+    case 'old': return oldestRateDate ? t('shared.rates.oldDate', { date: shortDate(oldestRateDate) }) : t('shared.rates.old');
+    case 'manual': return t('shared.rates.manual');
+    default: return t('shared.rates.none');
   }
 }
 

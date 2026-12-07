@@ -49,3 +49,9 @@ Out of scope: malware with root, compromised OS, shoulder-surfing, a user with t
 - Biometric: behaviour when enrolment changes or is removed; disableDeviceFallback semantics per OS;
   authenticate() returns false on any error or when not enrolled.
 - scrypt wall time and memory on low-end Android (Hermes).
+
+## Known gaps from the independent review (not fixed, need a device or a product decision)
+- **PIN lockout uses the device clock.** Moving the clock forward skips the delay (the failure count still rises). A real fix needs a monotonic source (time since boot) or a hard cap that forces biometrics or erase after N failures. Needs a product decision.
+- **Balances can appear in the app switcher and screenshots.** No FLAG_SECURE or snapshot cover yet. Needs a native module (e.g. expo-screen-capture) and device testing.
+- **Server:** no account/data deletion endpoint, sign-out does not revoke the server session, tombstones are never purged (see `docs/server.md`).
+- **Fixed after the review:** Forgot-PIN now honours the biometrics setting; model ids and prompt names are sanitised; sync, server and backup findings are tracked in `docs/server.md` and the commit history.

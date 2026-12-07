@@ -160,7 +160,7 @@ describe('conflict log and notices', () => {
     await ctx.engine.purge();
     expect(count(ctx, 'SELECT COUNT(*) n FROM conflict_log')).toBe(0);
     expect(count(ctx, 'SELECT COUNT(*) n FROM changes')).toBe(1); // latest version kept
-    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows')).toBe(1);
+    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows WHERE seq > 0')).toBe(1);
   });
 });
 
@@ -204,7 +204,7 @@ describe('convergence and concurrency', () => {
     ctx.store.beforeCommit = () => { ctx.db.prepare('UPDATE sync_rows SET server_version = 7').run(); };
     await expect(engine.push(USER_A, { deviceId: DEV_A, changes: [change(TX1, 1, T0 + 1000), change(TX2, 0, T0)] }))
       .rejects.toBeInstanceOf(ConcurrentWriteError);
-    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows')).toBe(1); // TX2 not written either
+    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows WHERE seq > 0')).toBe(1); // TX2 not written either
     expect(count(ctx, 'SELECT COUNT(*) n FROM idempotency')).toBe(1);
   });
 
@@ -247,7 +247,7 @@ describe('security: per-user isolation', () => {
     const ctx = setup();
     const r = await one(ctx, USER_B, DEV_B, change(TX1, 0, T0, { user_id: USER_A } as never));
     expect(r).toMatchObject({ status: 'rejected', error: 'unknown column: user_id' });
-    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows')).toBe(0);
+    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows WHERE seq > 0')).toBe(0);
   });
 });
 
@@ -282,7 +282,7 @@ describe('validation: rejects only the bad change, never the batch', () => {
     ]);
     expect(results.every((r) => r.status === 'rejected')).toBe(true);
     expect(results[4].error).toBe('unknown column: column');
-    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows')).toBe(0);
+    expect(count(ctx, 'SELECT COUNT(*) n FROM sync_rows WHERE seq > 0')).toBe(0);
   });
 
   it('rejects an oversized push and malformed envelopes as a whole', async () => {

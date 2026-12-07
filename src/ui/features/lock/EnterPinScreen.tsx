@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Screen } from '../../components';
 import { PIN_LENGTH } from '../../../security';
 import { SETTING_KEYS, useLockGate, useSecurity, useServices } from '../../providers';
@@ -17,6 +18,7 @@ function formatCountdown(ms: number): string {
 
 export function EnterPinScreen() {
   const router = useRouter();
+  const t = useT();
   const { pin, biometric } = useSecurity();
   const { unlock } = useLockGate();
   const services = useServices();
@@ -58,22 +60,22 @@ export function EnterPinScreen() {
       if (res.ok) { unlock(); return; }
       if (res.reason === 'locked_out') {
         setLockedUntil(Date.now() + res.retryAfterMs);
-        setMessage('Too many wrong PINs.');
+        setMessage(t('security.enterPin.tooMany'));
       } else if (res.reason === 'wrong_pin') {
         setMessage(
           res.attemptsUntilDelay > 0
-            ? `Wrong PIN. ${res.attemptsUntilDelay} ${res.attemptsUntilDelay === 1 ? 'attempt' : 'attempts'} left before a delay.`
-            : 'Wrong PIN. Finny is now locked for a short time.',
+            ? t('security.enterPin.wrong', { count: res.attemptsUntilDelay })
+            : t('security.enterPin.wrongLocked'),
         );
       } else {
-        setMessage('No PIN is set on this device. Use Forgot PIN to set one.');
+        setMessage(t('security.enterPin.noPin'));
       }
     } catch {
-      if (mounted.current) setMessage('Could not check your PIN. Try again.');
+      if (mounted.current) setMessage(t('security.enterPin.checkFailed'));
     } finally {
       if (mounted.current) { setEntry(''); setBusy(false); }
     }
-  }, [pin, unlock]);
+  }, [pin, unlock, t]);
 
   const onDigit = (d: string) => {
     if (busy || locked || entry.length >= PIN_LENGTH) return;
@@ -84,31 +86,31 @@ export function EnterPinScreen() {
   };
 
   const onBiometric = async () => {
-    if (await biometric.authenticate('Unlock Finny')) unlock();
+    if (await biometric.authenticate(t('security.lock.biometricPrompt'))) unlock();
   };
 
   return (
-    <Screen navTitle="Enter PIN" onBack={() => (router.canGoBack() ? router.back() : router.replace('/lock'))}>
+    <Screen navTitle={t('security.enterPin.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/lock'))}>
       <View style={{ flex: 1, gap: 20, paddingTop: 8 }}>
-        <AppText tone="muted" align="center">Enter your 6-digit PIN.</AppText>
+        <AppText tone="muted" align="center">{t('security.enterPin.prompt', { length: PIN_LENGTH })}</AppText>
         <PinDots count={entry.length} />
         <View style={{ minHeight: 44, paddingHorizontal: 12 }} accessibilityLiveRegion="polite">
           {locked ? (
-            <AppText variant="label" tone="danger" align="center">{`${message ?? 'Locked.'} Try again in ${formatCountdown(remainingMs)}.`}</AppText>
+            <AppText variant="label" tone="danger" align="center">{t('security.enterPin.lockedRetry', { message: message ?? t('security.enterPin.lockedDefault'), time: formatCountdown(remainingMs) })}</AppText>
           ) : message ? (
-            <AppText variant="label" tone="danger" align="center">{`Error: ${message}`}</AppText>
+            <AppText variant="label" tone="danger" align="center">{t('security.error', { message })}</AppText>
           ) : busy ? (
-            <AppText variant="label" tone="muted" align="center">Checking...</AppText>
+            <AppText variant="label" tone="muted" align="center">{t('security.enterPin.checking')}</AppText>
           ) : null}
         </View>
         <PinPad onDigit={onDigit} onDelete={() => { if (!busy && !locked) setEntry((e) => e.slice(0, -1)); }} onBiometric={biometricOn ? onBiometric : undefined} disabled={busy || locked} />
         <Pressable
           onPress={() => router.push('/lock/forgot-pin')}
           accessibilityRole="button"
-          accessibilityLabel="Forgot PIN"
+          accessibilityLabel={t('security.enterPin.forgot.a11y')}
           style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}
         >
-          <AppText variant="label" style={{ fontWeight: '600', color: colors.primaryDark }}>Forgot PIN?</AppText>
+          <AppText variant="label" style={{ fontWeight: '600', color: colors.primaryDark }}>{t('security.enterPin.forgot')}</AppText>
         </Pressable>
       </View>
     </Screen>

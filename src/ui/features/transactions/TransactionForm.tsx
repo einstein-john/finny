@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import type { FlowKind, Transaction, TransactionKind, TransactionPatch } from '../../../contracts/services';
 import { enabledCurrencies } from '../../../domain/currency';
 import { isValidDate } from '../../../domain/dates';
+import { useT } from '../../../i18n/react';
 import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
@@ -26,6 +27,7 @@ type Errors = Partial<Record<AmountField | 'date' | 'account' | 'toAccount' | 'f
 /** Add (default) or edit (editId) a transaction or transfer. Design: AddTransaction, AddForeign, AddTransfer, DuplicateConfirm. */
 export function TransactionForm({ editId, prefill }: { editId?: string; prefill?: FormPrefill }) {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const baseQ = useBaseData();
   const base = baseQ.data;
@@ -99,12 +101,12 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
     const amountMinor = read('amount', amountText, currency);
     const accountAmountMinor = crossCurrency ? read('accountAmount', accountAmountText, accountCurrency) : null;
     const toAmountMinor = crossTransfer && destCurrency ? read('toAmount', toAmountText, destCurrency) : null;
-    if (!isValidDate(occurredOn)) next.date = 'Date must look like 2026-11-14'; // i18n-pending
+    if (!isValidDate(occurredOn)) next.date = t('transactions.form.errDate');
     const src = existing ? existing.accountId : sourceId;
-    if (!src) next.account = 'Choose an account'; // i18n-pending
+    if (!src) next.account = t('transactions.form.chooseAccount');
     if (isTransfer) {
-      if (!destId) next.toAccount = 'Choose the account the money goes to'; // i18n-pending
-      else if (destId === src) next.toAccount = 'Choose two different accounts'; // i18n-pending
+      if (!destId) next.toAccount = t('transactions.form.errDestination');
+      else if (destId === src) next.toAccount = t('transactions.form.errDifferent');
     }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -154,13 +156,13 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
         setErrors({ form: result.message });
       }
     } catch (e) {
-      setErrors({ form: e instanceof Error ? e.message : 'Could not save. Try again.' }); // i18n-pending
+      setErrors({ form: e instanceof Error ? e.message : t('transactions.form.errSave') });
     } finally {
       submitting.current = false;
       setBusy(false);
     }
   }, [base, amountText, accountAmountText, toAmountText, currency, accountCurrency, destCurrency, destId, crossCurrency, crossTransfer,
-    isTransfer, occurredOn, existing, sourceId, services, kind, categoryId, merchant, note, newId, router, locale]);
+    isTransfer, occurredOn, existing, sourceId, services, kind, categoryId, merchant, note, newId, router, locale, t]);
 
   const pickInterpretation = (minor: number) => {
     if (!pending) return;
@@ -169,22 +171,24 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
     save(false);
   };
 
-  const title = existing ? (isTransfer ? 'Edit transfer' : 'Edit transaction') : isTransfer ? 'Add transfer' : 'Add transaction'; // i18n-pending
+  const title = existing
+    ? (isTransfer ? t('transactions.form.editTransfer') : t('transactions.form.editTitle'))
+    : isTransfer ? t('transactions.form.addTransfer') : t('transactions.form.addTitle');
   const back = () => router.back();
   if (baseQ.error) return <Page><Header title={title} onBack={back} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
   if (!base) return <Page><Header title={title} onBack={back} /></Page>;
   if (editId && !existing) {
     return (
-      <Page><Header title="Edit transaction" onBack={back} />
-        <EmptyState title="Transaction not found" body="It may have been deleted."><Btn title="Go back" kind="secondary" onPress={back} /></EmptyState>
+      <Page><Header title={t('transactions.form.editTitle')} onBack={back} />
+        <EmptyState title={t('transactions.detail.notFound.title')} body={t('transactions.detail.notFound.body')}><Btn title={t('transactions.detail.goBack')} kind="secondary" onPress={back} /></EmptyState>
       </Page>
     );
   }
   if (base.accounts.length === 0) {
     return (
-      <Page><Header title="Add transaction" onBack={back} />
-        <EmptyState title="Add an account first" body="Transactions belong to an account, like Cash or a card.">
-          <Btn title="Add an account" onPress={() => router.push('/accounts')} />
+      <Page><Header title={t('transactions.form.addTitle')} onBack={back} />
+        <EmptyState title={t('transactions.form.needAccount.title')} body={t('transactions.form.needAccount.body')}>
+          <Btn title={t('transactions.form.addAccount')} onPress={() => router.push('/accounts')} />
         </EmptyState>
       </Page>
     );
@@ -200,58 +204,59 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
           {existing ? null : (
             <Segmented
-              label="Type" value={kind}
-              options={[{ key: 'expense', label: 'Expense' }, { key: 'income', label: 'Income' }, { key: 'transfer', label: 'Transfer' }]} // i18n-pending
+              label={t('shared.field.type')} value={kind}
+              options={[{ key: 'expense', label: t('shared.kind.expense') }, { key: 'income', label: t('shared.kind.income') }, { key: 'transfer', label: t('shared.kind.transfer') }]}
               onChange={(k) => { setKind(k); setCategoryId(null); setErrors({}); }}
             />
           )}
           {existing && !isTransfer ? (
             <Segmented
-              label="Type" value={kind}
-              options={[{ key: 'expense', label: 'Expense' }, { key: 'income', label: 'Income' }]}
+              label={t('shared.field.type')} value={kind}
+              options={[{ key: 'expense', label: t('shared.kind.expense') }, { key: 'income', label: t('shared.kind.income') }]}
               onChange={(k) => { setKind(k); setCategoryId(null); }}
             />
           ) : null}
           {needsTwoAccounts ? (
-            <EmptyState title="You need two accounts" body="A transfer moves money from one account to another.">{/* i18n-pending */}
-              <Btn title="Add an account" onPress={() => router.push('/accounts/form')} />
+            <EmptyState title={t('transactions.form.needTwo.title')} body={t('transactions.form.needTwo.body')}>
+              <Btn title={t('transactions.form.addAccount')} onPress={() => router.push('/accounts/form')} />
             </EmptyState>
           ) : (
             <>
               <Field
-                label={isTransfer ? `Amount sent (${currency})` : `Amount (${currency})`} // i18n-pending
+                label={isTransfer ? t('transactions.form.amountSent', { currency }) : t('transactions.form.amount', { currency })}
                 value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0.00"
                 error={errors.amount} autoFocus={!existing}
-                hint={isTransfer ? `Leaves ${account?.name ?? 'the source account'} in ${currency}.` // i18n-pending
-                  : crossCurrency ? `The amount in ${currency}, as on the receipt.` : `Currency follows the account (${currency}).`} // i18n-pending
+                hint={isTransfer
+                  ? (account ? t('transactions.form.hint.transfer', { account: account.name, currency }) : t('transactions.form.hint.transferNoName', { currency }))
+                  : crossCurrency ? t('transactions.form.hint.cross', { currency }) : t('transactions.form.hint.follows', { currency })}
               />
               {isTransfer ? null : existing ? (
-                <View style={{ gap: 6 }} accessible accessibilityLabel={`Currency: ${currency}. Cannot be changed.`}>
-                  <T v="label">Currency</T><T>{currency}</T>
+                <View style={{ gap: 6 }} accessible accessibilityLabel={t('transactions.form.currencyFixedA11y', { currency })}>
+                  <T v="label">{t('shared.field.currency')}</T><T>{currency}</T>
                 </View>
               ) : (
                 <SelectField
-                  label="Currency" valueLabel={currency} selected={currency}
+                  label={t('shared.field.currency')} valueLabel={currency} selected={currency}
                   options={currencyOptions} onSelect={(c) => { setCurrencyChoice(c); setErrors({}); }}
                 />
               )}
               {crossCurrency ? (
                 <Field
-                  label={`Amount charged to account (${accountCurrency})`} // i18n-pending
+                  label={t('transactions.form.amountCharged', { currency: accountCurrency })}
                   value={accountAmountText} onChangeText={setAccountAmountText} keyboardType="decimal-pad" placeholder="0.00"
                   error={errors.accountAmount}
-                  hint={`${account?.name ?? 'This account'} is in ${accountCurrency}. Enter what your bank actually took (or paid in), so your balance stays right. Required.`} // i18n-pending
+                  hint={account ? t('transactions.form.hint.charged', { account: account.name, currency: accountCurrency }) : t('transactions.form.hint.chargedNoName', { currency: accountCurrency })}
                 />
               ) : null}
 
               {existing ? (
                 <View style={{ gap: 6 }}>
-                  <T v="label">{isTransfer ? 'From account' : 'Account'}</T>{/* i18n-pending */}
+                  <T v="label">{isTransfer ? t('transactions.form.fromAccount') : t('shared.field.account')}</T>
                   <T>{base.accountName(existing.accountId)}</T>
                 </View>
               ) : (
                 <SelectField
-                  label={isTransfer ? 'From account' : 'Account'} valueLabel={account?.name ?? null} selected={account?.id ?? null} // i18n-pending
+                  label={isTransfer ? t('transactions.form.fromAccount') : t('shared.field.account')} valueLabel={account?.name ?? null} selected={account?.id ?? null}
                   options={base.accounts.map((a) => ({ value: a.id, label: `${a.name} · ${a.currency}` }))}
                   onSelect={(id) => { setAccountId(id); setErrors({}); }}
                 />
@@ -260,65 +265,63 @@ export function TransactionForm({ editId, prefill }: { editId?: string; prefill?
                 <>
                   {existing ? (
                     <View style={{ gap: 6 }}>
-                      <T v="label">To account</T>{/* i18n-pending */}
-                      <T>{destName ?? 'Unknown account'}</T>
+                      <T v="label">{t('transactions.form.toAccount')}</T>
+                      <T>{destName ?? t('shared.unknownAccount')}</T>
                     </View>
                   ) : (
                     <View style={{ gap: 6 }}>
                       <SelectField
-                        label="To account" valueLabel={destName} selected={destId} placeholder="Choose an account" // i18n-pending
+                        label={t('transactions.form.toAccount')} valueLabel={destName} selected={destId} placeholder={t('transactions.form.chooseAccount')}
                         options={base.accounts.filter((a) => a.id !== sourceId).map((a) => ({ value: a.id, label: `${a.name} · ${a.currency}` }))}
                         onSelect={(id) => { setToAccountId(id); setErrors({}); }}
                       />
-                      {errors.toAccount ? <T v="small" style={{ color: colors.danger }} accessibilityRole="alert">{`Error: ${errors.toAccount}`}</T> : null}
+                      {errors.toAccount ? <T v="small" style={{ color: colors.danger }} accessibilityRole="alert">{t('shared.error.prefix', { message: errors.toAccount })}</T> : null}
                     </View>
                   )}
                   {crossTransfer && destCurrency ? (
                     <Field
-                      label={`Amount received (${destCurrency})`} // i18n-pending
+                      label={t('transactions.form.amountReceived', { currency: destCurrency })}
                       value={toAmountText} onChangeText={setToAmountText} keyboardType="decimal-pad" placeholder="0.00"
                       error={errors.toAmount}
-                      hint={`${destName ?? 'The destination'} is in ${destCurrency}. Enter what arrives after conversion and fees. Required.`} // i18n-pending
+                      hint={destName ? t('transactions.form.hint.received', { account: destName, currency: destCurrency }) : t('transactions.form.hint.receivedNoName', { currency: destCurrency })}
                     />
                   ) : null}
                 </>
               ) : null}
               {existing ? (
-                <T v="small" accessibilityLabel="Account and currency cannot be changed after saving">
-                  {isTransfer
-                    ? 'The accounts can’t be changed after saving. To fix them, delete this transfer and add a new one.' // i18n-pending
-                    : 'The account and currency can’t be changed after saving. To fix them, delete this transaction and add a new one.'}
+                <T v="small" accessibilityLabel={t('transactions.form.lockedA11y')}>
+                  {isTransfer ? t('transactions.form.lockedTransfer') : t('transactions.form.lockedTx')}
                 </T>
               ) : null}
 
               <View style={{ gap: 6 }}>
                 <Field
-                  label="Date (YYYY-MM-DD)" value={occurredOn} onChangeText={setOccurredOn} autoCapitalize="none"
+                  label={t('transactions.form.date')} value={occurredOn} onChangeText={setOccurredOn} autoCapitalize="none"
                   keyboardType="numbers-and-punctuation" error={errors.date}
                 />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Chip label="Today" selected={occurredOn === today} onPress={() => setOccurredOn(today)} />
-                  <Chip label="Yesterday" selected={occurredOn === shiftDays(today, -1)} onPress={() => setOccurredOn(shiftDays(today, -1))} />
+                  <Chip label={t('transactions.form.today')} selected={occurredOn === today} onPress={() => setOccurredOn(today)} />
+                  <Chip label={t('transactions.form.yesterday')} selected={occurredOn === shiftDays(today, -1)} onPress={() => setOccurredOn(shiftDays(today, -1))} />
                 </View>
                 {isValidDate(occurredOn) ? <T v="small">{longDate(occurredOn)}</T> : null}
               </View>
               {isTransfer ? null : (
                 <>
                   <SelectField
-                    label="Category" valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId}
-                    placeholder="Uncategorised"
+                    label={t('shared.field.category')} valueLabel={categoryId ? base.categoryName(categoryId) : null} selected={categoryId}
+                    placeholder={t('shared.uncategorised')}
                     options={categories.map((c) => ({ value: c.id, label: c.name }))}
                     onSelect={setCategoryId}
                   />
-                  <Field label="Merchant" value={merchant} onChangeText={setMerchant} placeholder="Optional" />
+                  <Field label={t('transactions.form.merchant')} value={merchant} onChangeText={setMerchant} placeholder={t('transactions.form.optional')} />
                 </>
               )}
-              <Field label="Note" value={note} onChangeText={setNote} placeholder="Optional" />
+              <Field label={t('shared.field.note')} value={note} onChangeText={setNote} placeholder={t('transactions.form.optional')} />
               {errors.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.form}</T> : null}
               {errors.account ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{errors.account}</T> : null}
               <Btn
-                title={isTransfer ? 'Save transfer' : 'Save transaction'} busy={busy} onPress={() => save(false)} // i18n-pending
-                accessibilityLabel={isTransfer ? 'Save transfer' : 'Save transaction'}
+                title={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')} busy={busy} onPress={() => save(false)}
+                accessibilityLabel={isTransfer ? t('transactions.form.saveTransfer') : t('transactions.form.saveTransaction')}
               />
             </>
           )}

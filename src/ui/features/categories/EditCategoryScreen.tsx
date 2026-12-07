@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Button, Icon, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
 import { useServices } from '../../providers';
 import type { FlowKind } from '../../../contracts/services';
@@ -11,6 +12,7 @@ const NONE = '__none__';
 
 export function EditCategoryScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const params = useLocalSearchParams<{ id?: string; kind?: string }>();
   const all = services.categories.list({ includeArchived: true });
@@ -29,49 +31,49 @@ export function EditCategoryScreen() {
   // One level of nesting: only top-level categories of the same kind can be parents, and a category that has children stays top-level.
   const hasChildren = !!existing && all.some((c) => c.parentId === existing.id && !c.isArchived);
   const parents = all.filter((c) => c.kind === kind && !c.isArchived && !c.parentId && c.id !== existing?.id);
-  const parentName = parents.find((p) => p.id === parentId)?.name ?? 'None (top level)';
+  const parentName = parents.find((p) => p.id === parentId)?.name ?? t('categories.form.parentNone');
 
   const save = () => {
     setFormError(null);
     const trimmed = name.trim();
-    if (!trimmed) { setNameError('Enter a name for this category.'); return; }
+    if (!trimmed) { setNameError(t('categories.form.nameError')); return; }
     setNameError(undefined);
     try {
       if (existing) services.categories.update(existing.id, { name: trimmed, parentId: hasChildren ? null : parentId, icon, color });
       else services.categories.create({ name: trimmed, kind, parentId, icon, color });
       router.back();
     } catch {
-      setFormError('Could not save the category. Check the details and try again.');
+      setFormError(t('categories.form.saveError'));
     }
   };
 
   const archive = () => {
     if (!existing) return;
-    Alert.alert('Archive this category?', 'It is hidden from pickers. Its transactions keep their category.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Archive', style: 'destructive', onPress: () => { try { services.categories.archive(existing.id); router.back(); } catch { setFormError('Could not archive the category.'); } } },
+    Alert.alert(t('categories.form.archiveConfirm.title'), t('categories.form.archiveConfirm.body'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('shared.archive'), style: 'destructive', onPress: () => { try { services.categories.archive(existing.id); router.back(); } catch { setFormError(t('categories.form.archiveError')); } } },
     ]);
   };
 
   return (
     <Screen
-      navTitle={editing ? 'Edit category' : 'New category'}
+      navTitle={editing ? t('categories.edit') : t('categories.new')}
       onBack={() => router.back()}
       scroll
       footer={
         <>
-          <Button label={editing ? 'Save' : 'Save category'} onPress={save} />
-          {editing && !existing.isArchived ? <Button variant="secondary" label="Archive category" onPress={archive} /> : null}
+          <Button label={editing ? t('save') : t('categories.form.saveNew')} onPress={save} />
+          {editing && !existing.isArchived ? <Button variant="secondary" label={t('categories.form.archive')} onPress={archive} /> : null}
         </>
       }
     >
-      <TextField label="Name" value={name} onChangeText={setName} maxLength={60} error={nameError} autoCapitalize="words" placeholder="e.g. Eating out" />
-      <SelectField label="Parent category" value={parentName} onPress={() => setSheet(true)} disabled={hasChildren} />
-      {hasChildren ? <AppText variant="caption" tone="muted">This category has subcategories, so it stays at the top level.</AppText> : null}
-      <SelectField label="Type" value={kind === 'income' ? 'Income' : 'Expense'} onPress={() => undefined} disabled />
+      <TextField label={t('shared.field.name')} value={name} onChangeText={setName} maxLength={60} error={nameError} autoCapitalize="words" placeholder={t('categories.form.namePlaceholder')} />
+      <SelectField label={t('categories.form.parent')} value={parentName} onPress={() => setSheet(true)} disabled={hasChildren} />
+      {hasChildren ? <AppText variant="caption" tone="muted">{t('categories.form.hasChildren')}</AppText> : null}
+      <SelectField label={t('shared.field.type')} value={kind === 'income' ? t('shared.kind.income') : t('shared.kind.expense')} onPress={() => undefined} disabled />
 
       <View style={{ gap: 8 }}>
-        <AppText variant="label">Icon</AppText>
+        <AppText variant="label">{t('categories.form.icon')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {CATEGORY_ICONS.map((n) => {
             const sel = n === icon;
@@ -80,7 +82,7 @@ export function EditCategoryScreen() {
                 key={n}
                 onPress={() => setIcon(n)}
                 accessibilityRole="button"
-                accessibilityLabel={`Icon ${CATEGORY_ICON_LABELS[n]}`}
+                accessibilityLabel={t('categories.form.iconA11y', { name: t(CATEGORY_ICON_LABELS[n]) })}
                 accessibilityState={{ selected: sel }}
                 style={{ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 2 : 1, borderColor: sel ? colors.primary : palette.fieldBorder, backgroundColor: sel ? palette.tint : '#FFFFFF' }}
               >
@@ -92,7 +94,7 @@ export function EditCategoryScreen() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <AppText variant="label">Color</AppText>
+        <AppText variant="label">{t('categories.form.color')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {CATEGORY_COLORS.map((c) => {
             const sel = c === color;
@@ -101,7 +103,7 @@ export function EditCategoryScreen() {
                 key={c}
                 onPress={() => setColor(c)}
                 accessibilityRole="button"
-                accessibilityLabel={`Color ${COLOR_NAMES[c]}`}
+                accessibilityLabel={t('categories.form.colorA11y', { name: t(COLOR_NAMES[c]) })}
                 accessibilityState={{ selected: sel }}
                 hitSlop={4}
                 style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 3 : 2, borderColor: sel ? colors.ink : '#FFFFFF' }}
@@ -113,12 +115,12 @@ export function EditCategoryScreen() {
         </View>
       </View>
 
-      <AppText variant="caption" tone="muted">Categories have one level of nesting. Archive a category to hide it without losing its transactions.</AppText>
-      {formError ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{`Error: ${formError}`}</AppText> : null}
+      <AppText variant="caption" tone="muted">{t('categories.form.note')}</AppText>
+      {formError ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{t('shared.error.prefix', { message: formError })}</AppText> : null}
 
-      <Sheet visible={sheet} title="Parent category" onClose={() => setSheet(false)}>
+      <Sheet visible={sheet} title={t('categories.form.parent')} onClose={() => setSheet(false)}>
         <SheetOptions
-          options={[{ value: NONE, label: 'None (top level)' }, ...parents.map((p) => ({ value: p.id, label: p.name }))]}
+          options={[{ value: NONE, label: t('categories.form.parentNone') }, ...parents.map((p) => ({ value: p.id, label: p.name }))]}
           selected={parentId ?? NONE}
           onSelect={(v) => { setParentId(v === NONE ? null : v); setSheet(false); }}
         />

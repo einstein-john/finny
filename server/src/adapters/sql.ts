@@ -25,8 +25,18 @@ export const selectRows = (userId: string, table: SyncTable, ids: readonly strin
 });
 
 export const selectIdempotency = (userId: string, deviceId: string, keys: readonly string[]): Stmt => ({
-  sql: `SELECT key, result_json FROM idempotency WHERE user_id = ? AND device_id = ? AND key IN (${marks(keys.length)})`,
+  sql: `SELECT key, result_json, payload_hash FROM idempotency WHERE user_id = ? AND device_id = ? AND key IN (${marks(keys.length)})`,
   params: [userId, deviceId, ...keys],
+});
+
+export const selectExistingRefs = (userId: string, ids: readonly string[]): Stmt => ({
+  sql: `SELECT table_name, id FROM sync_rows WHERE user_id = ? AND id IN (${marks(ids.length)})`,
+  params: [userId, ...ids],
+});
+
+export const countRowsStmt = (userId: string): Stmt => ({
+  sql: 'SELECT COUNT(*) AS n FROM sync_rows WHERE user_id = ?',
+  params: [userId],
 });
 
 export const selectPullRows = (userId: string, afterSeq: number, limit: number): Stmt => ({
@@ -41,10 +51,14 @@ export const selectNotices = (userId: string, deviceId: string, afterId: number,
   params: [userId, deviceId, afterId, limit],
 });
 
-export const upsertDevice = (userId: string, deviceId: string, now: number): Stmt => ({
-  sql: `INSERT INTO devices (user_id, device_id, first_seen, last_seen) VALUES (?, ?, ?, ?)
+/** Inserts a NEW device only while the user is under `maxDevices`; refreshing a known device always works. 0 changes = quota hit. */
+export const upsertDevice = (userId: string, deviceId: string, now: number, maxDevices: number): Stmt => ({
+  sql: `INSERT INTO devices (user_id, device_id, first_seen, last_seen)
+        SELECT ?, ?, ?, ?
+        WHERE EXISTS (SELECT 1 FROM devices WHERE user_id = ? AND device_id = ?)
+           OR (SELECT COUNT(*) FROM devices WHERE user_id = ?) < ?
         ON CONFLICT (user_id, device_id) DO UPDATE SET last_seen = excluded.last_seen`,
-  params: [userId, deviceId, now, now],
+  params: [userId, deviceId, now, now, userId, deviceId, userId, maxDevices],
 });
 
 /** All statements of one commit, to run atomically in order (D1 batch / SQLite transaction). */
@@ -81,8 +95,11 @@ export function commitStatements(plan: CommitPlan): Stmt[] {
   }
   for (const r of plan.idempotency) {
     out.push({
-      sql: 'INSERT INTO idempotency (user_id, device_id, key, result_json, created_at) VALUES (?, ?, ?, ?, ?)',
-      params: [userId, r.deviceId, r.key, JSON.stringify(r.result), now],
+      // Same key + different payload = a NEW change (e.g. a re-queued insert after sign-out): replace the record.
+      sql: `INSERT INTO idempotency (user_id, device_id, key, result_json, created_at, payload_hash) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT (user_id, device_id, key) DO UPDATE SET
+              result_json = excluded.result_json, created_at = excluded.created_at, payload_hash = excluded.payload_hash`,
+      params: [userId, r.deviceId, r.key, JSON.stringify(r.result), now, r.payloadHash],
     });
   }
   for (const c of plan.conflicts) {
@@ -128,6 +145,7 @@ export const toStoredRow = (r: Rec): StoredRow => ({
 });
 export const toIdempotency = (r: Rec): IdempotencyRecord => ({
   key: String(r.key), result: JSON.parse(String(r.result_json)) as PushResultItem,
+  payloadHash: typeof r.payload_hash === 'string' ? r.payload_hash : null,
 });
 export const toPulledRow = (r: Rec): PulledRow => ({
   table: r.table_name as SyncTable, id: String(r.id), row: JSON.parse(String(r.row_json)) as WireRow,

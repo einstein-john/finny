@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../../../i18n/react';
 import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { hasFeature, track } from '../shared/deps';
@@ -14,6 +15,7 @@ import { getOcrEngine, startReceiptSession } from './session';
 /** Design: ReceiptScan. Capture only; OCR runs on this device and nothing is uploaded. */
 export function ReceiptScanScreen() {
   const router = useRouter();
+  const t = useT();
   const insets = useSafeAreaInsets();
   const baseQ = useBaseData();
   const [permission, requestPermission] = useCameraPermissions();
@@ -40,7 +42,7 @@ export function ReceiptScanScreen() {
       await process(pic?.uri ?? null);
     } catch {
       setBusy(false);
-      setError('Couldn’t take the photo. Try again, or choose one from your gallery.');
+      setError(t('receipts.scan.error.photo'));
     }
   };
 
@@ -52,7 +54,7 @@ export function ReceiptScanScreen() {
       if (!res.canceled && res.assets[0]) await process(res.assets[0].uri);
     } catch {
       setBusy(false);
-      setError('Couldn’t open your gallery.');
+      setError(t('receipts.scan.error.gallery'));
     }
   };
 
@@ -61,9 +63,9 @@ export function ReceiptScanScreen() {
   if (!hasFeature('receipt_scan')) {
     return (
       <Page>
-        <Header title="Scan receipt" onBack={() => router.back()} />
-        <EmptyState title="Scanning isn't available" body="Receipt scanning is turned off right now. You can still add the transaction by hand.">
-          <Btn title="Add manually" onPress={() => router.replace('/transaction/new')} />
+        <Header title={t('receipts.scan.title')} onBack={() => router.back()} />
+        <EmptyState title={t('receipts.scan.unavailable.title')} body={t('receipts.scan.unavailable.body')}>
+          <Btn title={t('receipts.review.manual')} onPress={() => router.replace('/transaction/new')} />
         </EmptyState>
       </Page>
     );
@@ -71,24 +73,24 @@ export function ReceiptScanScreen() {
 
   const granted = permission?.granted === true;
   const notice = needsDevBuild
-    ? 'Reading text on this device needs a development build, which this version does not have yet. Take or pick a photo, then fill in the details yourself.'
+    ? t('receipts.scan.devBuildNotice')
     : null;
 
   if (!granted) {
     return (
       <Page>
-        <Header title="Scan receipt" onBack={() => router.back()} />
+        <Header title={t('receipts.scan.title')} onBack={() => router.back()} />
         <EmptyState
-          title="Camera access"
+          title={t('receipts.scan.camera.title')}
           body={permission && !permission.canAskAgain
-            ? 'Camera access is turned off for Finny. Turn it on in Settings, or choose a photo from your gallery.'
-            : 'Finny uses the camera to photograph receipts. Photos are read on this device and are not uploaded.'}
+            ? t('receipts.scan.camera.denied')
+            : t('receipts.scan.camera.ask')}
         >
           {permission && !permission.canAskAgain
-            ? <Btn title="Open Settings" onPress={() => { void Linking.openSettings(); }} />
-            : <Btn title="Allow camera" onPress={() => { void requestPermission(); }} />}
-          <Btn title="Choose from gallery" kind="secondary" busy={busy} onPress={pick} />
-          <Btn title="Enter manually" kind="secondary" onPress={manual} />
+            ? <Btn title={t('receipts.scan.openSettings')} onPress={() => { void Linking.openSettings(); }} />
+            : <Btn title={t('receipts.scan.allowCamera')} onPress={() => { void requestPermission(); }} />}
+          <Btn title={t('receipts.scan.gallery')} kind="secondary" busy={busy} onPress={pick} />
+          <Btn title={t('receipts.scan.manual')} kind="secondary" onPress={manual} />
           {notice ? <T v="small" style={{ textAlign: 'center' }}>{notice}</T> : null}
           {error ? <T accessibilityRole="alert" style={{ color: colors.danger, textAlign: 'center' }}>{error}</T> : null}
         </EmptyState>
@@ -101,25 +103,25 @@ export function ReceiptScanScreen() {
       <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
       <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-          <RoundButton label="Close" glyph={'✕'} onPress={() => router.back()} />
-          <RoundButton label={torch ? 'Flash on' : 'Flash off'} glyph={torch ? '⚡' : '☆'} selected={torch} onPress={() => setTorch((t) => !t)} />
+          <RoundButton label={t('receipts.scan.close')} glyph={'✕'} onPress={() => router.back()} />
+          <RoundButton label={torch ? t('receipts.scan.flashOn') : t('receipts.scan.flashOff')} glyph={torch ? '⚡' : '☆'} selected={torch} onPress={() => setTorch((on) => !on)} />
         </View>
         <View style={{ flex: 1, margin: 28, borderWidth: 3, borderColor: '#FFFFFF', borderRadius: 16, opacity: 0.9 }} accessible={false} importantForAccessibility="no-hide-descendants" />
         <View style={{ paddingHorizontal: 20, gap: 12, alignItems: 'center' }}>
-          <T style={{ color: '#FFFFFF', textAlign: 'center' }}>Hold steady. Finny reads it on this device.</T>
+          <T style={{ color: '#FFFFFF', textAlign: 'center' }}>{t('receipts.scan.hint')}</T>
           {notice ? <T v="small" style={{ color: '#E2E8F0', textAlign: 'center' }}>{notice}</T> : null}
           {error ? <T accessibilityRole="alert" style={{ color: '#FCA5A5', textAlign: 'center' }}>{error}</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' }}>
-            <RoundButton label="Choose from gallery" glyph={'▤'} onPress={pick} />
+            <RoundButton label={t('receipts.scan.gallery')} glyph={'▤'} onPress={pick} />
             <Pressable
-              accessibilityRole="button" accessibilityLabel="Take photo" accessibilityState={{ busy }} onPress={take} disabled={busy}
+              accessibilityRole="button" accessibilityLabel={t('receipts.scan.takePhoto')} accessibilityState={{ busy }} onPress={take} disabled={busy}
               style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}
             >
               <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFFFF' }} />
             </Pressable>
-            <RoundButton label="Enter manually" glyph={'✎'} onPress={manual} />
+            <RoundButton label={t('receipts.scan.manual')} glyph={'✎'} onPress={manual} />
           </View>
-          <T v="small" style={{ color: '#E2E8F0' }}>{busy ? 'Reading receipt…' : 'Choose from gallery · Enter manually'}</T>
+          <T v="small" style={{ color: '#E2E8F0' }}>{busy ? t('receipts.scan.reading') : t('receipts.scan.footer')}</T>
         </View>
       </View>
     </View>

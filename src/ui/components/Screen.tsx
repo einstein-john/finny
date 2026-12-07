@@ -1,6 +1,7 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useT } from '../../i18n/react';
 import { colors } from '../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
@@ -27,6 +28,7 @@ export interface ScreenProps {
 
 export function Screen({ children, title, navTitle, onBack, action, footer, scroll = false, tone = 'light', noBottomInset, contentStyle }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const dark = tone === 'dark';
   const body = scroll ? (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 14 }, contentStyle]} keyboardShouldPersistTaps="handled">
@@ -43,7 +45,7 @@ export function Screen({ children, title, navTitle, onBack, action, footer, scro
       {navTitle !== undefined || onBack ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 4, minHeight: 56, gap: 8 }}>
           {onBack ? (
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('components.back')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="back" size={30} color={colors.ink} />
             </Pressable>
           ) : <View style={{ width: 44 }} />}

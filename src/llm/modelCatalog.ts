@@ -45,9 +45,14 @@ export function isHttpsUrl(url: string): boolean {
 }
 
 /** Returns a list of problems; empty means the entry is structurally acceptable (human checks still apply). */
+/** Model ids become file names: no separators, no traversal. */
+export function isSafeModelId(id: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) && !id.includes('..');
+}
+
 export function validateCatalogEntry(entry: ModelCatalogEntry): string[] {
   const problems: string[] = [];
-  if (!entry.id.trim()) problems.push('id required');
+  if (!isSafeModelId(entry.id)) problems.push('id must be 1-64 chars of A-Z a-z 0-9 . _ - (it becomes a file name)');
   if (!isHttpsUrl(entry.url)) problems.push('url must be https');
   if (!/^[0-9a-f]{64}$/.test(entry.sha256)) problems.push('sha256 must be 64 lowercase hex chars');
   if (!Number.isSafeInteger(entry.sizeBytes) || entry.sizeBytes <= 0) problems.push('sizeBytes must be a positive integer');

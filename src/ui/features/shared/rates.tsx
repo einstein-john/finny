@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { RatesStatus } from '../../../contracts/rates';
 import type { Services, UnconvertedBucket } from '../../../contracts/services';
 import { isSupportedCurrency } from '../../../domain/currency';
+import { useT } from '../../../i18n/react';
 import { colors } from '../../theme';
 import { ratesLabel } from './format';
 import { T } from './ui';
@@ -43,13 +44,14 @@ export function mergeRates(parts: readonly RatesSummary[]): RatesSummary {
  * and nothing is missing, so single-currency users never see it.
  */
 export function RatesStatusLabel({ rates, reportingCurrency }: { rates: RatesSummary; reportingCurrency?: string }) {
+  const t = useT();
   if (rates.ratesStatus === 'fresh' && rates.oldestRateDate === null && rates.unconverted.count === 0) return null;
   const label = ratesLabel(rates.ratesStatus, rates.oldestRateDate);
-  const text = reportingCurrency ? `${label} · ${reportingCurrency}` : label;
+  const text = reportingCurrency ? t('shared.rates.withCurrency', { label, currency: reportingCurrency }) : label;
   const warn = rates.ratesStatus === 'old' || rates.ratesStatus === 'none';
   return (
     <T
-      v="small" accessibilityLabel={`Exchange rates: ${text}`}
+      v="small" accessibilityLabel={t('shared.rates.a11y', { text })}
       style={warn ? { color: colors.warning } : undefined}
     >
       {`${warn ? '⚠ ' : ''}${text}`}
@@ -59,9 +61,9 @@ export function RatesStatusLabel({ rates, reportingCurrency }: { rates: RatesSum
 
 /** Lists currencies that have no rate. These amounts are left out of the totals, never counted as zero. */
 export function UnconvertedNote({ unconverted }: { unconverted: UnconvertedBucket }) {
+  const t = useT();
   if (unconverted.count === 0) return null;
-  const list = unconverted.currencies.join(', ');
-  const text = `Not included: ${unconverted.count} ${unconverted.count === 1 ? 'transaction' : 'transactions'} in ${list}. No exchange rate yet, so they are left out of these totals.`; // i18n-pending
+  const text = t('shared.unconverted', { count: unconverted.count, currencies: unconverted.currencies.join(', ') });
   return (
     <View accessibilityRole="alert" accessibilityLabel={text}>
       <T v="small" style={{ color: colors.warning }}>{`⚠ ${text}`}</T>

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, palette } from '../components';
+import { t } from '../../i18n';
 import { bootstrapApp, type BootstrapResult } from './bootstrap';
 import { AppForegroundTasks } from './AppForegroundTasks';
 import { AppLocaleProvider } from './AppLocaleProvider';
@@ -23,7 +24,10 @@ export function useAppReset(): AppReset {
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: BootstrapResult };
 
-/** Runs the bootstrap sequence and mounts the providers. Errors are shown generically (no internals, no key material). */
+/**
+ * Runs the bootstrap sequence and mounts the providers. Errors are shown generically (no internals, no key material).
+ * The loading and error screens render before <LocaleProvider>, so they call the global t(), which uses the detected device language.
+ */
 export function AppBootstrap({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -53,20 +57,20 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
 
   if (state.status === 'loading') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.deep, gap: 16 }} accessible accessibilityLabel="Opening Finny" accessibilityLiveRegion="polite">
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.deep, gap: 16 }} accessible accessibilityLabel={t('app.boot.opening')} accessibilityLiveRegion="polite">
         <ActivityIndicator size="large" color="#FFFFFF" />
-        <AppText variant="body" tone="onDarkMuted">Opening Finny...</AppText>
+        <AppText variant="body" tone="onDarkMuted">{t('app.boot.opening')}</AppText>
       </View>
     );
   }
   if (state.status === 'error') {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FFFFFF' }} accessibilityRole="alert">
-        <AppText variant="title">Finny could not open</AppText>
+        <AppText variant="title">{t('app.boot.error.title')}</AppText>
         <AppText variant="body" tone="muted">
-          Something went wrong while opening your data on this device. Your data has not been changed. Try again, and if it keeps happening, restart the app.
+          {t('app.boot.error.body')}
         </AppText>
-        <Button label="Try again" onPress={retry} />
+        <Button label={t('app.boot.retry')} onPress={retry} />
       </View>
     );
   }

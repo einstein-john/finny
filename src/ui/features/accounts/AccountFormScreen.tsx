@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Button, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
 import { useServices } from '../../providers';
 import { enabledCurrencies, isEnabledCurrency } from '../../../domain/currency';
@@ -11,6 +12,7 @@ import { SETTINGS_KEYS } from '../settings/SettingsScreen';
 
 export function AccountFormScreen() {
   const router = useRouter();
+  const t = useT();
   const services = useServices();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const existing = id ? services.accounts.list({ includeArchived: true }).find((a) => a.id === id) : undefined;
@@ -32,14 +34,14 @@ export function AccountFormScreen() {
   const save = () => {
     setFormError(null);
     const trimmed = name.trim();
-    setNameError(trimmed ? undefined : 'Enter a name for this account.');
+    setNameError(trimmed ? undefined : t('accounts.form.nameError'));
     let openingMinor = 0;
     let ok = trimmed !== '';
     try {
       openingMinor = parseMinor(opening === '' ? '0' : opening.replace(',', '.'), currency);
       setOpeningError(undefined);
     } catch {
-      setOpeningError('Enter an amount like 250.00 (digits and one decimal point).');
+      setOpeningError(t('accounts.form.openingError'));
       ok = false;
     }
     if (!ok) return;
@@ -48,18 +50,18 @@ export function AccountFormScreen() {
       else services.accounts.create({ name: trimmed, type, currency, openingBalanceMinor: openingMinor });
       router.back();
     } catch {
-      setFormError('Could not save the account. Check the details and try again.');
+      setFormError(t('accounts.form.saveError'));
     }
   };
 
   const archive = () => {
     if (!existing) return;
-    Alert.alert('Archive this account?', 'It is hidden from your lists. Its transactions are kept.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('accounts.form.archiveConfirm.title'), t('accounts.form.archiveConfirm.body'), [
+      { text: t('cancel'), style: 'cancel' },
       {
-        text: 'Archive', style: 'destructive',
+        text: t('shared.archive'), style: 'destructive',
         onPress: () => {
-          try { services.accounts.archive(existing.id); router.back(); } catch { setFormError('Could not archive the account.'); }
+          try { services.accounts.archive(existing.id); router.back(); } catch { setFormError(t('accounts.form.archiveError')); }
         },
       },
     ]);
@@ -67,29 +69,29 @@ export function AccountFormScreen() {
 
   return (
     <Screen
-      navTitle={editing ? 'Edit account' : 'New account'}
+      navTitle={editing ? t('accounts.edit') : t('accounts.new')}
       onBack={() => router.back()}
       scroll
       footer={
         <>
-          <Button label={editing ? 'Save changes' : 'Save account'} onPress={save} />
-          {editing && !existing.isArchived ? <Button variant="secondary" label="Archive account" onPress={archive} /> : null}
+          <Button label={editing ? t('accounts.form.saveEdit') : t('accounts.form.saveNew')} onPress={save} />
+          {editing && !existing.isArchived ? <Button variant="secondary" label={t('accounts.form.archive')} onPress={archive} /> : null}
         </>
       }
     >
-      <TextField label="Name" value={name} onChangeText={setName} placeholder="e.g. Savings" maxLength={60} error={nameError} autoCapitalize="words" returnKeyType="next" />
-      <SelectField label="Type" value={accountTypeMeta(type).label} onPress={() => setSheet('type')} />
-      <SelectField label="Currency" value={currency} onPress={() => setSheet('currency')} disabled={editing} />
-      <AppText variant="caption" tone="muted">An account keeps its currency once it has transactions. To use another currency, create a new account.</AppText>
-      <TextField label="Opening balance" value={opening} onChangeText={setOpening} keyboardType="decimal-pad" error={openingError} />
-      <AppText variant="caption" tone="muted">The balance is worked out from your transactions, so it never drifts.</AppText>
-      {formError ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{`Error: ${formError}`}</AppText> : null}
+      <TextField label={t('shared.field.name')} value={name} onChangeText={setName} placeholder={t('accounts.form.namePlaceholder')} maxLength={60} error={nameError} autoCapitalize="words" returnKeyType="next" />
+      <SelectField label={t('shared.field.type')} value={t(accountTypeMeta(type).labelKey)} onPress={() => setSheet('type')} />
+      <SelectField label={t('shared.field.currency')} value={currency} onPress={() => setSheet('currency')} disabled={editing} />
+      <AppText variant="caption" tone="muted">{t('accounts.form.currencyNote')}</AppText>
+      <TextField label={t('accounts.form.opening')} value={opening} onChangeText={setOpening} keyboardType="decimal-pad" error={openingError} />
+      <AppText variant="caption" tone="muted">{t('accounts.form.openingNote')}</AppText>
+      {formError ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{t('shared.error.prefix', { message: formError })}</AppText> : null}
       <View style={{ height: 8 }} />
 
-      <Sheet visible={sheet === 'type'} title="Account type" onClose={() => setSheet(null)}>
-        <SheetOptions options={ACCOUNT_TYPES.map((t) => ({ value: t.value, label: t.label }))} selected={type} onSelect={(v) => { setType(v); setSheet(null); }} />
+      <Sheet visible={sheet === 'type'} title={t('accounts.form.typeSheet')} onClose={() => setSheet(null)}>
+        <SheetOptions options={ACCOUNT_TYPES.map((o) => ({ value: o.value, label: t(o.labelKey) }))} selected={type} onSelect={(v) => { setType(v); setSheet(null); }} />
       </Sheet>
-      <Sheet visible={sheet === 'currency'} title="Currency" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === 'currency'} title={t('shared.field.currency')} onClose={() => setSheet(null)}>
         <SheetOptions options={enabledCurrencies().map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))} selected={currency} onSelect={(c) => { setCurrency(c); setSheet(null); }} />
       </Sheet>
     </Screen>

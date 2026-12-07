@@ -19,7 +19,18 @@ Never deployed to Cloudflare. Implements ADR-007 + ADR-014 against `src/contract
 - Pull cursor is `"<seq>.<noticeId>"`. Notices are delivered on pull and acknowledged when the device advances
   its cursor. Conflict rule: base == server version means accept; base < server version means a real conflict:
   later corrected `editedAt` wins the whole row (ties keep the stored row); loser goes to `conflict_log` plus a notice.
-  `editedAt` more than 5 min ahead of receipt is clamped. Idempotency keys are scoped per (user, device).
+  `editedAt` more than 5 min ahead of receipt is clamped. Idempotency keys are scoped per (user, device) and each
+  stored result carries a SHA-256 of the canonical payload (table, id, operation, row, baseVersion): a repeated key
+  with the SAME hash replays the stored result (retry), with a DIFFERENT hash it is a new change, evaluated normally
+  and recorded under the new hash (migration `0003`). Legacy records without a hash are never replayed.
+- Push pre-checks (one extra query per batch): `missing_parent` rejects a row whose FK-like columns (`account_id`,
+  `to_account_id`, `category_id`, `parent_id`, `transaction_id`, `rule_id`) point at an id that does not exist for the
+  user and is not in the same batch; `quota_exceeded` rejects NEW rows beyond 200,000 per user and NEW devices beyond
+  20 per user (handshake answers 403 `quota_exceeded`). Limits live in `src/contracts/limits.ts` (`SYNC_QUOTAS`) next to
+  the shared field limits (`FIELD_LIMITS`) used by the app services, backup import and these validators. The row count
+  is a `COUNT(*)` over the user's `sync_rows`, run only for batches that contain new rows.
+- Startup fails closed: `config.ts` refuses to serve (503) and `createAuth` throws while a required var is missing or
+  still holds a placeholder (`REPLACE_ME`, `*.invalid`).
 
 ## Run locally
 ```
@@ -33,9 +44,23 @@ Better Auth tables: `node scripts/generate-auth-schema.mts` (Node >= 22.18) comp
 for our plugin set into SQL. Its CLI cannot reach D1. Save the output as a NEW numbered migration when plugins change.
 
 ## Deploy
-`wrangler d1 create finny-sync-production`, then paste the id into `wrangler.toml` (the ids there are placeholders). Set the
-`env.production.vars` placeholders (URL, passkey RP id/origins). Then run `wrangler secret put BETTER_AUTH_SECRET --env production`,
+`wrangler d1 create finny-sync-production`, then paste the id into `wrangler.toml`. Set the `env.production.vars`
+placeholders. Then run `wrangler secret put BETTER_AUTH_SECRET --env production`,
 `wrangler d1 migrations apply finny-sync-production --remote --env production` and `wrangler deploy --env production`.
+
+### Deploy checklist
+1. Replace every `REPLACE_ME` in `wrangler.toml` (`database_id`, `BETTER_AUTH_URL`, `PASSKEY_RP_ID`, `PASSKEY_ORIGINS`).
+   The Worker answers 503 and `createAuth` throws until none is left (checked by `src/config.ts`; names only are logged).
+2. Secrets: `wrangler secret put BETTER_AUTH_SECRET --env production` (>= 32 random bytes). Never put it in `[vars]`.
+3. Rate limit `/v1/*`: either a Cloudflare rate-limiting rule on the path prefix `/v1/` (for example 60 requests per
+   60 s per IP), or uncomment the `ratelimit` binding example at the end of `wrangler.toml` and call it from the Worker.
+   Better Auth only limits `/api/auth/*`.
+4. Passkeys: `PASSKEY_RP_ID` is the registrable domain with no scheme or port; `PASSKEY_ORIGINS` lists the exact https
+   origins (no trailing slash) that run WebAuthn; both must match what the client uses, and the app's associated
+   domains / Digital Asset Links must point at the same domain.
+5. `wrangler d1 migrations apply ... --remote` (0001 sync, 0002 Better Auth, 0003 idempotency hash), then a smoke test:
+   handshake, push, pull with a real bearer token.
+6. Confirm the cron trigger (daily purge) is present in the production environment.
 
 ## Threat model
 - Assets: users' financial rows, sessions, passkey credentials. Attacker: any internet client, or a signed-in user
@@ -48,9 +73,19 @@ for our plugin set into SQL. Its CLI cannot reach D1. Save the output as a NEW n
   dropped. Cursor, limit and device id are validated. All SQL is parameterised.
 - Errors: validation failures return short messages; internal errors return `{"error":"internal error"}` and are
   logged by error name only (no bodies, no tokens). If the auth backend fails, requests get 401.
-- Not covered: no rate limit on `/v1/*` (Better Auth rate-limits `/api/auth/*` only), so add a Cloudflare rate-limit
-  rule. No per-user storage quota. No FK or ownership checks across rows (each user only ever sees their own rows).
-  Rows are not end-to-end encrypted.
+- Abuse limits in code: per-user row and device quotas, a parent-existence check on push, an idempotency payload
+  hash, and own-property column lookups (keys like `__proto__` are unknown columns, never a 500).
+- Not covered: no rate limit on `/v1/*` in code (Better Auth rate-limits `/api/auth/*` only): add the Cloudflare rule
+  from the deploy checklist. Rows are not end-to-end encrypted. The server enforces parents, not other business rules.
+
+## Known gaps
+- No account or data deletion endpoint: a user cannot erase their server-side data (privacy gap, GDPR erasure).
+- Sign-out on the app does not revoke the server session; the bearer token stays valid until it expires.
+- Tombstones (soft-deleted rows) are never purged from `sync_rows`, so deleted data stays on the server and still
+  counts toward the row quota.
+- The row quota uses `COUNT(*)` per batch with new rows (rows-read cost on D1); a per-user counter would be cheaper.
+- Rows already on a device or server that are longer than the shared field limits are not rewritten; the server
+  rejects pushes of such rows until the user shortens them.
 
 ## Open decisions / unverified
 - TODO(account creation + recovery): no sign-up or recovery method is enabled (email/password is off). Passkey

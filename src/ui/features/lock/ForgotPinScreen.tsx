@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
 import { AppText, Button, Card, Icon, Row, Screen } from '../../components';
-import { useAppReset, useLockGate, useSecurity } from '../../providers';
+import { SETTING_KEYS, useAppReset, useLockGate, useSecurity, useServices } from '../../providers';
 import { PinCreateFlow } from './PinCreateFlow';
 import { useBiometricAvailable } from './useBiometricAvailable';
 
 export function ForgotPinScreen() {
   const router = useRouter();
+  const t = useT();
   const { pin, biometric } = useSecurity();
   const { unlock } = useLockGate();
   const { eraseLocalDataAndRestart } = useAppReset();
-  const available = useBiometricAvailable();
+  const services = useServices();
+  const hardwareAvailable = useBiometricAvailable();
+  // Security review: a PIN-only user (biometrics turned off) must not be able to reset the PIN with whatever fingerprint
+  // or face happens to be enrolled on the phone. Same rule as LockScreen / EnterPinScreen.
+  const biometricEnabled = services.settings.get<boolean>(SETTING_KEYS.biometricEnabled) === true;
+  const available = biometricEnabled ? hardwareAvailable : false;
   // Set only after a successful biometric check IN THIS SCREEN. There is deliberately no separate route for "new PIN",
   // so it cannot be reached by a link while locked.
   const [verified, setVerified] = useState(false);
@@ -19,19 +26,20 @@ export function ForgotPinScreen() {
   const [erasing, setErasing] = useState(false);
 
   const onBiometric = async () => {
+    if (!biometricEnabled) return;
     setNote(null);
-    const ok = await biometric.authenticate('Confirm it is you to set a new PIN');
-    if (ok) setVerified(true); else setNote('Biometric check did not work. Nothing was changed.');
+    const ok = await biometric.authenticate(t('security.forgot.biometric.prompt'));
+    if (ok) setVerified(true); else setNote(t('security.forgot.biometric.failed'));
   };
 
   const confirmErase = () => {
     Alert.alert(
-      'Erase all local data?',
-      'This permanently deletes every account, transaction, budget and receipt on this device. It cannot be undone. Data in a backup is not affected.',
+      t('security.forgot.erase.dialogTitle'),
+      t('security.forgot.erase.dialogBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: 'Erase everything',
+          text: t('security.forgot.erase.confirm'),
           style: 'destructive',
           onPress: async () => {
             setErasing(true);
@@ -39,7 +47,7 @@ export function ForgotPinScreen() {
               await eraseLocalDataAndRestart();
             } catch {
               setErasing(false);
-              setNote('Could not erase the data on this device. Nothing was changed.');
+              setNote(t('security.forgot.erase.failed'));
             }
           },
         },
@@ -49,7 +57,7 @@ export function ForgotPinScreen() {
 
   if (verified) {
     return (
-      <Screen navTitle="New PIN" onBack={() => setVerified(false)}>
+      <Screen navTitle={t('security.forgot.newPin')} onBack={() => setVerified(false)}>
         <PinCreateFlow
           onSubmit={async (newPin) => {
             await pin.resetPinAfterBiometric(newPin);
@@ -61,13 +69,13 @@ export function ForgotPinScreen() {
   }
 
   return (
-    <Screen navTitle="Forgot PIN" onBack={() => router.back()}>
+    <Screen navTitle={t('security.forgot.title')} onBack={() => router.back()}>
       <View style={{ gap: 12 }}>
-        <AppText tone="muted">You have three ways forward.</AppText>
+        <AppText tone="muted">{t('security.forgot.intro')}</AppText>
         <Card>
           <Row
-            title="Unlock with biometrics"
-            subtitle={available === false ? 'Not available on this device.' : 'Then set a new PIN. Nothing is lost.'}
+            title={t('security.forgot.biometric.title')}
+            subtitle={!biometricEnabled ? t('security.forgot.biometric.off') : available === false ? t('security.forgot.biometric.unavailable') : t('security.forgot.biometric.subtitle')}
             leading={<Icon name="fingerprint" size={22} />}
             onPress={onBiometric}
             disabled={available !== true}
@@ -76,27 +84,27 @@ export function ForgotPinScreen() {
         </Card>
         <Card>
           <Row
-            title="Restore from a backup"
-            subtitle="Import a file you saved earlier. Coming soon."
+            title={t('security.forgot.restore.title')}
+            subtitle={t('security.forgot.restore.subtitle')}
             leading={<Icon name="file" size={22} />}
             disabled
             onPress={() => undefined}
-            accessibilityLabel="Restore from a backup, coming soon, not available yet"
+            accessibilityLabel={t('security.forgot.restore.a11y')}
             trailing={<View />}
           />
         </Card>
         <Card>
           <Row
-            title="Erase local data and start over"
-            subtitle="Removes everything on this device. This cannot be undone."
+            title={t('security.forgot.erase.title')}
+            subtitle={t('security.forgot.erase.subtitle')}
             leading={<Icon name="trash" size={22} />}
             onPress={confirmErase}
             disabled={erasing}
             trailing={<View />}
           />
         </Card>
-        {note ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{`Error: ${note}`}</AppText> : null}
-        <Button variant="ghost" label="Back to PIN" onPress={() => router.back()} />
+        {note ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{t('security.error', { message: note })}</AppText> : null}
+        <Button variant="ghost" label={t('security.forgot.back')} onPress={() => router.back()} />
       </View>
     </Screen>
   );

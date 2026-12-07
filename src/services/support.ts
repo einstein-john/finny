@@ -1,5 +1,6 @@
 import type { SqlDb } from '../contracts/db';
 import { upsertOutbox, type OutboxOperation } from '../db/outbox';
+import { FIELD_LIMITS } from '../contracts/limits';
 import { uuidv4 } from '../domain/ids';
 
 export interface Ctx {
@@ -47,7 +48,8 @@ export function snapshot(ctx: Ctx, table: string, id: string): unknown {
 export class NotFoundError extends Error {}
 export class ValidationError extends Error {}
 
-export function requireText(value: unknown, field: string, max = 200): string {
+/** Default max is the shared name limit (src/contracts/limits.ts). */
+export function requireText(value: unknown, field: string, max: number = FIELD_LIMITS.name): string {
   if (typeof value !== 'string' || value.trim() === '') throw new ValidationError(`${field} is required`);
   const v = value.trim();
   if (v.length > max) throw new ValidationError(`${field} is too long`);
