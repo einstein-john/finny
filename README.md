@@ -96,6 +96,17 @@ npx expo run:android             # or: eas build --profile development --platfor
 
 Package versions were pinned by hand; run `npx expo install --check` once on a normal machine.
 
+### No Android SDK? Build in the cloud
+
+```bash
+npx eas-cli login                                          # free Expo account
+npx eas-cli init                                           # links the project to your account
+npx eas-cli build --profile development --platform android # produces an APK you install on your phone
+npx expo start --dev-client                                # then open the installed Finny dev app and scan the QR code
+```
+
+The app/bundle id in `app.json` is the placeholder `com.einsteinjohn.finny`: change it before publishing, because stores treat it as permanent. This cloud build has not been run by the author.
+
 ### Sync server (optional)
 
 ```bash
