@@ -20,10 +20,29 @@ function parseUuid(s: string): Uint8Array {
   return Uint8Array.from({ length: 16 }, (_, i) => parseInt(h.slice(i * 2, i * 2 + 2), 16));
 }
 
+type RandomSource = (length: number) => Uint8Array;
+let injectedSource: RandomSource | null = null;
+
+/**
+ * React Native's Hermes runtime has no global crypto.getRandomValues (Node, which runs the unit tests, does).
+ * The app registers a platform source (expo-crypto) once at startup; the global is still preferred when present.
+ */
+export function setRandomSource(source: RandomSource | null): void {
+  injectedSource = source;
+}
+
+function randomBytes16(): Uint8Array {
+  const c = (globalThis as { crypto?: { getRandomValues?<T extends ArrayBufferView>(a: T): T } }).crypto;
+  if (c && typeof c.getRandomValues === 'function') return c.getRandomValues(new Uint8Array(16));
+  if (injectedSource) {
+    const b = injectedSource(16);
+    if (b.length === 16) return b;
+  }
+  throw new Error('No secure random source available (crypto.getRandomValues)');
+}
+
 export function uuidv4(): string {
-  const c = (globalThis as { crypto?: { getRandomValues<T extends ArrayBufferView>(a: T): T } }).crypto;
-  if (!c) throw new Error('No secure random source available (crypto.getRandomValues)');
-  const b = c.getRandomValues(new Uint8Array(16));
+  const b = randomBytes16();
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;
   return formatUuid(b);

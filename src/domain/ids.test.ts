@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { uuidv4, uuidv5, APP_NAMESPACE } from './ids';
+import { uuidv4, uuidv5, setRandomSource, APP_NAMESPACE } from './ids';
 
 const DNS = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
 const RE = /^[0-9a-f]{8}-[0-9a-f]{4}-([45])[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -23,5 +23,24 @@ describe('ids', () => {
     expect(uuidv5('receipt:1')).not.toBe(uuidv5('receipt:2'));
     expect(uuidv5('x', APP_NAMESPACE)).toBe(uuidv5('x'));
     expect(() => uuidv5('x', 'bad')).toThrow();
+  });
+});
+
+describe('uuidv4 random source (Hermes has no global crypto)', () => {
+  const g = globalThis as { crypto?: unknown };
+  it('falls back to the injected source when the global is missing, and throws when neither exists', () => {
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true, writable: true });
+    try {
+      setRandomSource(null);
+      expect(() => uuidv4()).toThrow('No secure random source');
+      setRandomSource((n) => new Uint8Array(n).fill(0xab));
+      expect(uuidv4()).toMatch(/^abababab-abab-4bab-abab-abababababab$/);
+      setRandomSource(() => new Uint8Array(3)); // wrong length is refused, never used
+      expect(() => uuidv4()).toThrow('No secure random source');
+    } finally {
+      setRandomSource(null);
+      if (original) Object.defineProperty(globalThis, 'crypto', original); else delete g.crypto;
+    }
   });
 });

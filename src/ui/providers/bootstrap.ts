@@ -8,6 +8,7 @@ import { migrate } from '../../db/migrate';
 import { seedIfEmpty } from '../../db/seed';
 import { createSecurity } from '../../security';
 import { secureRandomBytes } from '../../security/randomBytes';
+import { setRandomSource } from '../../domain/ids';
 import { createSecureTokenStore } from '../../sync/secureTokenStore';
 import { createExpoSecureStore } from '../../security/expoSecureStore';
 import { PIN_ATTEMPTS_KEY, PIN_RECORD_KEY } from '../../security/pinService';
@@ -36,6 +37,9 @@ export interface BootstrapResult {
   /** Irreversibly removes the local database, its key and the PIN record. Caller must re-run bootstrap afterwards. */
   eraseLocalData: () => Promise<void>;
 }
+
+// Hermes has no global crypto.getRandomValues: uuidv4() needs the platform source before any service creates an id.
+setRandomSource(secureRandomBytes);
 
 /**
  * security -> db key -> encrypted db -> migrate -> seed -> services (ADR-001).
