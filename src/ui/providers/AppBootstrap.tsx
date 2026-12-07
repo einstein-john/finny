@@ -22,7 +22,14 @@ export function useAppReset(): AppReset {
   return v;
 }
 
-type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: BootstrapResult };
+type State = { status: 'loading' } | { status: 'error'; detail?: string } | { status: 'ready'; value: BootstrapResult };
+
+/** Development builds only: a redacted one-line cause so a failed start can be diagnosed. Never used in release builds. */
+function devDetail(e: unknown): string | undefined {
+  if (!__DEV__) return undefined;
+  const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  return raw.replace(/[0-9a-fA-F]{32,}/g, '[redacted]').slice(0, 400);
+}
 
 /**
  * Runs the bootstrap sequence and mounts the providers. Errors are shown generically (no internals, no key material).
@@ -37,7 +44,12 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
     setState({ status: 'loading' });
     bootstrapApp().then(
       (value) => { if (!cancelled) setState({ status: 'ready', value }); },
-      () => { if (!cancelled) setState({ status: 'error' }); }, // deliberately drops the error: it may reference storage details
+      (e: unknown) => {
+        // Release builds deliberately drop the error: it may reference storage details. Dev builds log a redacted line.
+        const detail = devDetail(e);
+        if (detail) console.warn(`[bootstrap] ${detail}`); // i18n-ignore: developer diagnostics
+        if (!cancelled) setState({ status: 'error', detail });
+      },
     );
     return () => { cancelled = true; };
   }, [attempt]);
@@ -70,6 +82,7 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
         <AppText variant="body" tone="muted">
           {t('app.boot.error.body')}
         </AppText>
+        {state.detail ? <AppText variant="caption" tone="muted" selectable>{state.detail}</AppText> : null}
         <Button label={t('app.boot.retry')} onPress={retry} />
       </View>
     );
