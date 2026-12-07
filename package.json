@@ -5,12 +5,14 @@
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.5.0",
     "@react-native-community/netinfo": "^12.0.1",
     "expo": "~58.1.1",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
@@ -18,8 +20,10 @@
     "expo-local-authentication": "~58.0.3",
     "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
+    "expo-sharing": "~58.0.24",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
+    "llama.rn": "^0.13.0-rc.13",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "^5.11.1",
@@ -44,7 +48,8 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "lint:i18n": "node scripts/check-literal-strings.js"
   },
   "private": true
 }

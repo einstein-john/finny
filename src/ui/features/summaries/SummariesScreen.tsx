@@ -5,6 +5,7 @@ import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { monthName, monthStartOf, money, percentOf, shiftMonths, todayISO } from '../shared/format';
+import { mergeRates, RatesStatusLabel, RatesSummary, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
 import { EmptyState, ErrorNotice, Header, Page, ProgressBar, Segmented, Skeleton, T, ui } from '../shared/ui';
 
@@ -15,25 +16,32 @@ export function SummariesScreen() {
   const router = useRouter();
   const services = useServices();
   const baseQ = useBaseData();
-  const currency = baseQ.data?.currency ?? 'USD';
+  const currency = baseQ.data?.reportingCurrency ?? 'USD';
   const base = baseQ.data;
   const [range, setRange] = useState<Range>('month');
   const thisMonth = monthStartOf(todayISO());
   const from = shiftMonths(thisMonth, -(SPAN[range] - 1));
 
   const q = useFocusData(() => {
+    const nowMs = Date.now();
     const totals = new Map<string | null, number>();
+    const parts: RatesSummary[] = [];
     for (let i = 0; i < SPAN[range]; i++) {
-      for (const row of services.summaries.expensesByCategory(shiftMonths(from, i), currency)) {
-        totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalMinor);
-      }
+      const res = services.summaries.convertedExpensesByCategory(shiftMonths(from, i), currency, nowMs);
+      parts.push(res);
+      for (const row of res.totals) totals.set(row.categoryId, (totals.get(row.categoryId) ?? 0) + row.totalMinor);
     }
     const byCategory = [...totals.entries()].map(([categoryId, totalMinor]) => ({ categoryId, totalMinor })).sort((a, b) => b.totalMinor - a.totalMinor);
     const sum = byCategory.reduce((acc, r) => acc + r.totalMinor, 0);
-    // Month-by-month bars always cover the last 6 months (or 12 for "Year") for context.
+    // Month-by-month bars always cover the last 6 months (or 12 for "Year") for context, converted like the rest.
     const barsFrom = shiftMonths(thisMonth, range === 'year' ? -11 : -5);
-    const byMonth = services.summaries.expensesByMonth(barsFrom, thisMonth, currency);
-    return { byCategory, sum, byMonth };
+    const byMonth: { periodStart: string; expenseMinor: number }[] = [];
+    for (let m = barsFrom; m <= thisMonth; m = shiftMonths(m, 1)) {
+      const t = services.summaries.convertedMonthTotals(m, currency, nowMs);
+      byMonth.push({ periodStart: m, expenseMinor: t.expenseMinor });
+      parts.push(t);
+    }
+    return { byCategory, sum, byMonth, rates: mergeRates(parts) };
   }, [services, range, currency, from, thisMonth]);
 
   const data = q.data;
@@ -50,12 +58,14 @@ export function SummariesScreen() {
         <ErrorNotice message={q.error} onRetry={q.reload} />
       ) : !data ? (
         <View style={{ paddingHorizontal: 20 }}><Skeleton height={80} /><Skeleton /><Skeleton /></View>
-      ) : data.sum === 0 ? (
+      ) : data.sum === 0 && data.rates.unconverted.count === 0 ? (
         <EmptyState title="No spending yet" body={range === 'month' ? `Nothing spent in ${monthName(thisMonth)} yet. Add an expense and it will show up here.` : 'Nothing spent in this period yet. Add an expense and it will show up here.'} />
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 12 }}>
           <T v="h2" accessibilityRole="header" style={{ fontSize: 17 }}>Spending by category</T>
           <T v="small">{`${title} · ${money(data.sum, currency)} total`}</T>
+          <RatesStatusLabel rates={data.rates} reportingCurrency={currency} />
+          <UnconvertedNote unconverted={data.rates.unconverted} />
           {data.byCategory.map((r) => {
             const pct = percentOf(r.totalMinor, data.sum);
             const name = base?.categoryName(r.categoryId) ?? 'Category';

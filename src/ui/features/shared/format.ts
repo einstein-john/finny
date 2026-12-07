@@ -1,5 +1,7 @@
+import type { RatesStatus } from '../../../contracts/rates';
+import type { TransactionKind } from '../../../contracts/services';
 import { exponentOf } from '../../../domain/currency';
-import { formatMinor } from '../../../domain/money';
+import { formatMoneyForLocale, getLocaleSeparators } from '../../../domain/money';
 import { nextPeriodStart } from '../../../domain/dates';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -71,14 +73,41 @@ export function dayHeader(iso: string, today: string): string {
   return iso === today ? `Today · ${shortDate(iso)}` : shortDate(iso);
 }
 
-/** Display-only money formatting; the amounts themselves stay integer minor units. */
-export function money(minor: number, currency: string): string {
-  return formatMinor(minor, currency);
+/** Device locale tag for number formatting and parsing (src/i18n is not wired into the UI yet). */
+export function uiLocale(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale || 'en-US';
+  } catch {
+    return 'en-US';
+  }
 }
 
-/** Signed display for a transaction row: expense "−$6.50", income "+$3,200.00". */
-export function signedMoney(kind: 'expense' | 'income', minor: number, currency: string): string {
-  return `${kind === 'expense' ? '−' : '+'}${formatMinor(minor, currency)}`;
+/** Display-only money formatting; the amounts themselves stay integer minor units. */
+export function money(minor: number, currency: string, locale: string = uiLocale()): string {
+  return formatMoneyForLocale(minor, currency, locale);
+}
+
+/** Money with the ISO code, for places where two currencies appear together ("1,234.56 USD"). */
+export function moneyWithCode(minor: number, currency: string, locale: string = uiLocale()): string {
+  return formatMoneyForLocale(minor, currency, locale, { display: 'code' });
+}
+
+/** Signed display for a transaction row: expense "−$6.50", income "+$3,200.00". Transfers carry no sign. */
+export function signedMoney(kind: TransactionKind, minor: number, currency: string, locale: string = uiLocale()): string {
+  const text = formatMoneyForLocale(minor, currency, locale);
+  if (kind === 'transfer') return text;
+  return `${kind === 'expense' ? '−' : '+'}${text}`;
+}
+
+/** Short, human label for the rates status shown on summary screens. */
+export function ratesLabel(status: RatesStatus, oldestRateDate: string | null): string {
+  switch (status) {
+    case 'fresh': return 'Rates up to date'; // i18n-pending
+    case 'last_known': return oldestRateDate ? `Last known rates · ${shortDate(oldestRateDate)}` : 'Last known rates'; // i18n-pending
+    case 'old': return oldestRateDate ? `Old rates · ${shortDate(oldestRateDate)}` : 'Old rates'; // i18n-pending
+    case 'manual': return 'Manual rate used'; // i18n-pending
+    default: return 'No rate available'; // i18n-pending
+  }
 }
 
 /** Whole-number percentage using integer maths only. Not clamped. */
@@ -92,4 +121,18 @@ export function minorToInput(minor: number, currency: string): string {
   const exp = exponentOf(currency);
   const digits = String(Math.abs(minor)).padStart(exp + 1, '0');
   return exp === 0 ? digits : `${digits.slice(0, -exp)}.${digits.slice(-exp)}`;
+}
+
+/**
+ * Minor units -> editable text in the locale's decimal separator, no grouping ("4820" USD, tr -> "48,20").
+ * Used to prefill amount fields so the text round-trips through parseAmountForLocale unambiguously.
+ */
+export function minorToLocaleInput(minor: number, currency: string, locale: string = uiLocale()): string {
+  const plain = minorToInput(minor, currency);
+  return plain.replace('.', getLocaleSeparators(locale).decimal);
+}
+
+/** Converts a canonical plain decimal ("12.50", as built by minorToInput) into the locale's decimal separator. */
+export function plainToLocaleInput(plain: string, locale: string = uiLocale()): string {
+  return plain.replace('.', getLocaleSeparators(locale).decimal);
 }

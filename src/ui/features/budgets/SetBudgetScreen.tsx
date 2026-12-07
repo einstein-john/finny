@@ -4,10 +4,12 @@ import { useRouter } from 'expo-router';
 import { colors } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
-import { minorToInput, monthStartOf, monthYearLabel, shiftMonths, todayISO } from '../shared/format';
+import { enabledCurrencies } from '../../../domain/currency';
+import { minorToLocaleInput, monthStartOf, monthYearLabel, plainToLocaleInput, shiftMonths, todayISO, uiLocale } from '../shared/format';
 import { notifyDataChanged } from '../shared/refresh';
 import { Btn, ErrorNotice, Field, Header, Page, Segmented, SelectField, T } from '../shared/ui';
-import { parseAmountInput } from '../transactions/amountInput';
+import { AmountConfirmSheet } from '../transactions/AmountConfirmSheet';
+import { AmountCandidateView, parseMoneyField } from '../transactions/amountInput';
 
 type Scope = 'category' | 'overall';
 
@@ -24,14 +26,19 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
   const [scope, setScope] = useState<Scope>(existing ? (existing.categoryId ? 'category' : 'overall') : 'category');
   const [categoryId, setCategoryId] = useState<string | null>(existing?.categoryId ?? (categoryParam || null));
   const [month, setMonth] = useState(initialMonth);
-  const [amountText, setAmountText] = useState(existing ? minorToInput(existing.amountMinor, existing.currency) : amountParam ?? '');
+  const [amountText, setAmountText] = useState(existing ? minorToLocaleInput(existing.amountMinor, existing.currency) : amountParam ? plainToLocaleInput(amountParam) : '');
+  const [currencyChoice, setCurrencyChoice] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ text: string; candidates: AmountCandidateView[] } | null>(null);
+  const confirmed = React.useRef<{ text: string; minor: number } | null>(null);
   const [error, setError] = useState<{ amount?: string; category?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
 
   if (baseQ.error) return <Page><Header title="Set budget" onBack={() => router.back()} /><ErrorNotice message={baseQ.error} onRetry={baseQ.reload} /></Page>;
   if (!base) return <Page><Header title="Set budget" onBack={() => router.back()} /></Page>;
 
-  const currency = existing?.currency ?? base.currency;
+  const currency = existing?.currency ?? currencyChoice ?? base.reportingCurrency;
+  const currencyOptions = enabledCurrencies().map((c) => ({ value: c.code, label: c.code }));
+  if (!currencyOptions.some((o) => o.value === currency)) currencyOptions.push({ value: currency, label: currency });
   const thisMonth = monthStartOf(todayISO());
   const monthOptions = [-1, 0, 1, 2, 3, 4].map((d) => shiftMonths(thisMonth, d)).map((m) => ({ value: m, label: monthYearLabel(m) }));
   if (!monthOptions.some((o) => o.value === month)) monthOptions.push({ value: month, label: monthYearLabel(month) });
@@ -40,11 +47,13 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
   const save = () => {
     if (busy) return;
     const next: typeof error = {};
-    const amount = parseAmountInput(amountText, currency);
-    if ('error' in amount) next.amount = amount.error;
+    const amount = parseMoneyField(amountText, currency, uiLocale(), confirmed.current);
+    if (amount.kind === 'error') next.amount = amount.message;
     if (scope === 'category' && !categoryId) next.category = 'Choose a category';
     setError(next);
-    if (Object.keys(next).length || 'error' in amount) return;
+    if (Object.keys(next).length) return;
+    if (amount.kind === 'ambiguous') { setPending({ text: amountText, candidates: amount.candidates }); return; }
+    if (amount.kind !== 'ok') return;
     setBusy(true);
     try {
       services.budgets.set(scope === 'overall' ? null : categoryId, month, amount.minor, currency);
@@ -99,17 +108,29 @@ export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categ
             <SelectField label="Month" valueLabel={monthYearLabel(month)} selected={month} options={monthOptions} onSelect={setMonth} />
           )}
           <Field label="Amount" value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" placeholder="0.00" error={error.amount} autoFocus={!existing} />
-          <View style={{ gap: 6 }}>
-            <T v="label">Currency</T>
-            <T>{currency}</T>
-            <T v="small">{'A budget keeps the currency it’s made in. To use another currency, create a new budget.'}</T>
-          </View>
+          {existing ? (
+            <View style={{ gap: 6 }} accessible accessibilityLabel={`Currency: ${currency}. Cannot be changed.`}>
+              <T v="label">Currency</T>
+              <T>{currency}</T>
+              <T v="small">{'A budget keeps the currency it’s made in. To use another currency, create a new budget.'}</T>
+            </View>
+          ) : (
+            <View style={{ gap: 6 }}>
+              <SelectField label="Currency" valueLabel={currency} selected={currency} options={currencyOptions} onSelect={setCurrencyChoice} />
+              <T v="small">{'A budget keeps the currency it’s made in. Spending in other currencies is converted with the last known rate.'}</T>{/* i18n-pending */}
+            </View>
+          )}
           <T v="small">{'Budgets are monthly with no rollover: unused money doesn’t carry into next month.'}</T>
           {error.form ? <T accessibilityRole="alert" style={{ color: colors.danger }}>{error.form}</T> : null}
           <Btn title="Save budget" busy={busy} onPress={save} />
           {existing ? <Btn title="Remove budget" kind="danger" onPress={remove} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      <AmountConfirmSheet
+        visible={!!pending} typedText={pending?.text ?? ''} candidates={pending?.candidates ?? []}
+        onPick={(minor) => { if (pending) { confirmed.current = { text: pending.text, minor }; setPending(null); save(); } }}
+        onCancel={() => setPending(null)}
+      />
     </Page>
   );
 }

@@ -1,7 +1,9 @@
-import type { Budget, BudgetProgress, BudgetService, SyncStatus } from '../contracts/services';
+import type { Budget, BudgetProgress, BudgetService, ConvertedBudgetProgress, SyncStatus } from '../contracts/services';
 import { isSupportedCurrency } from '../domain/currency';
 import { isPeriodStart, nextPeriodStart } from '../domain/dates';
 import { isValidMinor } from '../domain/money';
+import { convertGroups, expenseGroups } from './conversion';
+import { loadRateRows } from './ratesService';
 import { Ctx, NotFoundError, ValidationError, enqueue, nextStamp, snapshot } from './support';
 
 interface Row {
@@ -61,6 +63,25 @@ export function createBudgetService(ctx: Ctx): BudgetService {
         const ts = nextStamp(ctx, cur.updated_at);
         db.run("UPDATE budgets SET deleted_at=?, updated_at=?, sync_status='pending' WHERE id=?", [ts, ts, id]);
         enqueue(ctx, 'budgets', id, 'delete', snapshot(ctx, 'budgets', id), ts);
+      });
+    },
+
+    listForMonthConverted(periodStart, nowMs, opts) {
+      if (!isPeriodStart(periodStart)) throw new ValidationError('periodStart must be YYYY-MM-01');
+      const end = nextPeriodStart(periodStart);
+      const rates = loadRateRows(db);
+      const budgets = db.all<Row>(
+        `SELECT b.* FROM budgets b LEFT JOIN categories c ON c.id = b.category_id
+         WHERE b.deleted_at IS NULL AND b.period_start = ?
+         ORDER BY (b.category_id IS NOT NULL), c.name, b.id`, [periodStart]);
+      return budgets.map((r): ConvertedBudgetProgress => {
+        const budget = toBudget(r);
+        const conv = convertGroups(expenseGroups(db, r.currency, periodStart, end, r.category_id), r.currency, rates, nowMs, opts?.offline);
+        return {
+          budget, spentMinor: conv.totalMinor, remainingMinor: r.amount_minor - conv.totalMinor,
+          overBudget: conv.totalMinor > r.amount_minor,
+          ratesStatus: conv.status.status, oldestRateDate: conv.status.oldestRateDate, unconverted: conv.unconverted,
+        };
       });
     },
 

@@ -2,6 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, palette } from '../components';
 import { bootstrapApp, type BootstrapResult } from './bootstrap';
+import { AppForegroundTasks } from './AppForegroundTasks';
+import { AppLocaleProvider } from './AppLocaleProvider';
+import { RuntimeProvider } from './RuntimeProvider';
 import { LockGateProvider } from './LockGateProvider';
 import { SecurityProvider } from './SecurityProvider';
 import { ServicesProvider } from './ServicesProvider';
@@ -71,7 +74,14 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
     <AppResetContext.Provider value={reset}>
       <SecurityProvider security={state.value.security}>
         <ServicesProvider services={state.value.services}>
-          <LockGateProvider>{children}</LockGateProvider>
+          <RuntimeProvider runtime={state.value.runtime}>
+            <AppLocaleProvider>
+              <LockGateProvider>
+                <AppForegroundTasks />
+                {children}
+              </LockGateProvider>
+            </AppLocaleProvider>
+          </RuntimeProvider>
         </ServicesProvider>
       </SecurityProvider>
     </AppResetContext.Provider>

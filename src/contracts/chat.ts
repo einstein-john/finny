@@ -37,3 +37,16 @@ export type ChatDecision =
 export interface ChatEngine {
   handle(message: string, ctx: ChatContext): ChatDecision;
 }
+
+/**
+ * Async engine (ADR-006): same decision shape, produced possibly by the on-device LLM.
+ * Like ChatEngine it only PROPOSES; the UI executes after an explicit Confirm tap.
+ * `engine` says who produced the decision; `fellBack` is true when the LLM was tried and the keyword engine answered.
+ */
+export interface AsyncChatEngine {
+  handleAsync(
+    message: string,
+    ctx: ChatContext,
+    opts?: { signal?: AbortSignal },
+  ): Promise<ChatDecision & { engine: 'keyword' | 'llm'; fellBack?: boolean }>;
+}

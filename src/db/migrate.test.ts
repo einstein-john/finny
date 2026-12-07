@@ -12,8 +12,9 @@ describe('migrate', () => {
     migrate(db);
     migrate(db);
     expect(tables(db)).toEqual([
-      'accounts', 'app_settings', 'budgets', 'categories', 'chat_messages', 'chat_sessions', 'outbox',
-      'receipts', 'schema_migrations', 'sync_state', 'transaction_items', 'transactions',
+      'accounts', 'app_settings', 'budgets', 'categories', 'chat_messages', 'chat_sessions', 'exchange_rates',
+      'llm_models', 'outbox', 'receipts', 'recurring_occurrences', 'recurring_rules', 'schema_migrations',
+      'sync_state', 'transaction_items', 'transactions',
     ]);
     expect(db.all('SELECT * FROM schema_migrations')).toHaveLength(MIGRATIONS.length);
     expect(db.all('SELECT * FROM sync_state')).toHaveLength(1);

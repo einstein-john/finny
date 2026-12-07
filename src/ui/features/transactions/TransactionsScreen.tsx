@@ -171,7 +171,7 @@ function FilterSummary({ filters, base, today, onOpen }: { filters: ListFilters;
   const accountLabel = filters.accountId ? base?.accountName(filters.accountId) ?? 'Account' : 'All accounts';
   const typeLabel = filters.categoryId
     ? base?.categoryName(filters.categoryId) ?? 'Category'
-    : filters.kind === 'all' ? 'All types' : filters.kind === 'expense' ? 'Expenses' : 'Income';
+    : filters.kind === 'all' ? 'All types' : filters.kind === 'expense' ? 'Expenses' : filters.kind === 'income' ? 'Income' : 'Transfers'; // i18n-pending
   return (
     <View accessibilityRole="toolbar" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       <Chip label={rangeLabel(filters, today)} selected={filters.range !== 'all'} onPress={onOpen} accessibilityLabel={`Date range: ${rangeLabel(filters, today)}. Open filters`} />

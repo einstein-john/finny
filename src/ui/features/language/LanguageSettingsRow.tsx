@@ -1,0 +1,22 @@
+import React from 'react';
+import { useRouter } from 'expo-router';
+import { useT } from '../../../i18n/react';
+import { Row } from '../../components';
+import { LANGUAGE_NAMES } from './languageSetting';
+import { useLanguageChoice } from './useLanguageChoice';
+
+/** Settings list entry. Place it inside a Settings <Card> section. */
+export function LanguageSettingsRow() {
+  const router = useRouter();
+  const t = useT();
+  const { choice } = useLanguageChoice();
+  const current = choice === 'device' ? t('language.device') : LANGUAGE_NAMES[choice];
+  return (
+    <Row
+      title={t('language.title')}
+      value={current}
+      onPress={() => router.push('/language')}
+      accessibilityLabel={`${t('language.title')}, ${current}`}
+    />
+  );
+}

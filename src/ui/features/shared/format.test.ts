@@ -1,7 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
 import { dayHeader, minorToInput, monthEndOf, percentOf, shiftMonths, signedMoney } from './format';
 import { customRangeError, DEFAULT_FILTERS, toServiceFilter } from '../transactions/filters';
-import { parseAmountInput } from '../transactions/amountInput';
+import { parseAmountInput, parseMoneyField } from '../transactions/amountInput';
 
 describe('format helpers', () => {
   it('formats signed money and day headers', () => {
@@ -31,5 +31,17 @@ describe('format helpers', () => {
     expect(toServiceFilter(DEFAULT_FILTERS, ' cafe ', '2026-11-15')).toEqual({ from: '2026-11-01', to: '2026-11-30', search: 'cafe' });
     expect(toServiceFilter({ ...DEFAULT_FILTERS, range: 'all', kind: 'income', accountId: 'a' }, '', '2026-11-15')).toEqual({ kind: 'income', accountId: 'a' });
     expect(customRangeError({ ...DEFAULT_FILTERS, range: 'custom', customFrom: '2026-12-01', customTo: '2026-11-01' })).toMatch(/after/);
+  });
+  it('shows transfers without a sign', () => {
+    expect(signedMoney('transfer', 650, 'USD', 'en-US')).toBe('$6.50');
+  });
+  it('never guesses an ambiguous amount: asks, and honours only a matching confirmation', () => {
+    const r = parseMoneyField('1.234', 'USD', 'fr-FR');
+    expect(r.kind).toBe('ambiguous');
+    const confirmedMinor = r.kind === 'ambiguous' ? r.candidates[0].minor : 0;
+    expect(parseMoneyField('1.234', 'USD', 'fr-FR', { text: '1.234', minor: confirmedMinor })).toEqual({ kind: 'ok', minor: confirmedMinor });
+    expect(parseMoneyField('1.235', 'USD', 'fr-FR', { text: '1.234', minor: confirmedMinor }).kind).toBe('ambiguous');
+    expect(parseMoneyField('12,50', 'USD', 'tr-TR')).toEqual({ kind: 'ok', minor: 1250 });
+    expect(parseMoneyField('0', 'USD', 'en-US').kind).toBe('error');
   });
 });

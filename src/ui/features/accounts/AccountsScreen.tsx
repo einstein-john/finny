@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AppText, Card, Divider, Icon, Row, Screen } from '../../components';
 import { useServices } from '../../providers';
-import { formatMinor } from '../../../domain/money';
+import { money as formatMinor } from '../shared/format';
 import type { Account } from '../../../contracts/services';
 import { accountTypeMeta } from './accountMeta';
 

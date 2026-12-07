@@ -22,6 +22,12 @@ function RootStack() {
         <Stack.Screen name="budget" />
         <Stack.Screen name="receipt" />
         <Stack.Screen name="summaries" />
+        <Stack.Screen name="account" />
+        <Stack.Screen name="backup" />
+        <Stack.Screen name="local-ai" />
+        <Stack.Screen name="language" />
+        <Stack.Screen name="rates" />
+        <Stack.Screen name="recurring" />
       </Stack.Protected>
       <Stack.Protected guard={gate === 'locked'}>
         <Stack.Screen name="lock" />

@@ -136,7 +136,7 @@ export function ChatScreen() {
       router.push({
         pathname: '/transaction/new',
         params: {
-          kind: a.kind, amount: minorToInput(a.amountMinor, a.currency), accountId: a.accountId,
+          kind: a.kind, amount: minorToInput(a.amountMinor, a.currency), currency: a.currency, accountId: a.accountId,
           categoryId: a.categoryId ?? '', date: a.occurredOn, merchant: a.merchant ?? '', note: a.note ?? '',
         },
       });

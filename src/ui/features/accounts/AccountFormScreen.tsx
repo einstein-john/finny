@@ -3,7 +3,7 @@ import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText, Button, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
 import { useServices } from '../../providers';
-import { CURRENCY_EXPONENTS } from '../../../domain/currency';
+import { enabledCurrencies, isEnabledCurrency } from '../../../domain/currency';
 import { parseMinor } from '../../../domain/money';
 import type { AccountType } from '../../../contracts/services';
 import { ACCOUNT_TYPES, accountTypeMeta, minorToPlain } from './accountMeta';
@@ -18,7 +18,11 @@ export function AccountFormScreen() {
 
   const [name, setName] = useState(existing?.name ?? '');
   const [type, setType] = useState<AccountType>(existing?.type ?? 'bank');
-  const [currency, setCurrency] = useState(existing?.currency ?? services.settings.get<string>(SETTINGS_KEYS.defaultCurrency) ?? 'USD');
+  const [currency, setCurrency] = useState(() => {
+    if (existing) return existing.currency;
+    const stored = services.settings.get<string>(SETTINGS_KEYS.defaultCurrency);
+    return stored && isEnabledCurrency(stored) ? stored : enabledCurrencies()[0].code;
+  });
   const [opening, setOpening] = useState(existing ? minorToPlain(existing.openingBalanceMinor, existing.currency) : '0.00');
   const [sheet, setSheet] = useState<'type' | 'currency' | null>(null);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -86,7 +90,7 @@ export function AccountFormScreen() {
         <SheetOptions options={ACCOUNT_TYPES.map((t) => ({ value: t.value, label: t.label }))} selected={type} onSelect={(v) => { setType(v); setSheet(null); }} />
       </Sheet>
       <Sheet visible={sheet === 'currency'} title="Currency" onClose={() => setSheet(null)}>
-        <SheetOptions options={Object.keys(CURRENCY_EXPONENTS).map((c) => ({ value: c, label: c }))} selected={currency} onSelect={(c) => { setCurrency(c); setSheet(null); }} />
+        <SheetOptions options={enabledCurrencies().map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))} selected={currency} onSelect={(c) => { setCurrency(c); setSheet(null); }} />
       </Sheet>
     </Screen>
   );

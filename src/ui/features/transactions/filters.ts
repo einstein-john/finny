@@ -1,4 +1,4 @@
-import type { FlowKind, TransactionFilter } from '../../../contracts/services';
+import type { TransactionFilter, TransactionKind } from '../../../contracts/services';
 import { isValidDate } from '../../../domain/dates';
 import { monthEndOf, monthStartOf, shiftMonths, shortMonthYear } from '../shared/format';
 
@@ -10,7 +10,7 @@ export interface ListFilters {
   customTo: string;
   accountId: string | null;
   categoryId: string | null;
-  kind: FlowKind | 'all';
+  kind: TransactionKind | 'all';
 }
 
 export const DEFAULT_FILTERS: ListFilters = {

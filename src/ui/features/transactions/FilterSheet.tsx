@@ -11,7 +11,7 @@ const RANGES: { key: RangeKey; label: string }[] = [
   { key: 'all', label: 'All time' },
 ];
 
-/** Design: TransactionsFilter bottom sheet (date range, account, category, type; transfers are out of MVP scope). */
+/** Design: TransactionsFilter bottom sheet (date range, account, category, type; transfers included). */
 export function FilterSheet({
   visible, value, base, onApply, onClose,
 }: { visible: boolean; value: ListFilters; base: BaseData; onApply: (f: ListFilters) => void; onClose: () => void }) {
@@ -44,6 +44,7 @@ export function FilterSheet({
           <Chip label="All" selected={draft.kind === 'all'} onPress={() => set({ kind: 'all' })} />
           <Chip label="Expense" selected={draft.kind === 'expense'} onPress={() => set({ kind: 'expense' })} />
           <Chip label="Income" selected={draft.kind === 'income'} onPress={() => set({ kind: 'income' })} />
+          <Chip label="Transfer" selected={draft.kind === 'transfer'} onPress={() => set({ kind: 'transfer' })} />{/* i18n-pending */}
         </Section>
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>

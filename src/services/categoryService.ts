@@ -49,8 +49,8 @@ export function createCategoryService(ctx: Ctx): CategoryService {
 
     create(input: NewCategory) {
       const name = requireText(input.name, 'Name');
-      const kind = normalizeEnum('flow_kind', input.kind);
-      if (!isValid('flow_kind', kind)) throw new ValidationError(`Invalid kind: ${input.kind}`);
+      const kind = normalizeEnum('category_kind', input.kind);
+      if (!isValid('category_kind', kind)) throw new ValidationError(`Invalid kind: ${input.kind}`);
       const icon = optionalText(input.icon, 'Icon', 64);
       const color = optionalText(input.color, 'Color', 32);
       return db.transaction(() => {

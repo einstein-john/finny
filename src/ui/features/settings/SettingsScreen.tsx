@@ -7,6 +7,12 @@ import { colors } from '../../theme';
 import { SETTING_KEYS, useSecurity, useServices } from '../../providers';
 import { CURRENCY_EXPONENTS } from '../../../domain/currency';
 import { useBiometricAvailable } from '../lock/useBiometricAvailable';
+import { useT } from '../../../i18n/react';
+import { useLlm } from '../../providers';
+import { useSyncStatus } from '../account/useSyncStatus';
+import { LanguageSettingsRow } from '../language';
+import { RatesSettingsRow } from '../rates';
+import { RecurringSettingsRow } from '../recurring';
 import { getAnalyticsConsent, applyAnalyticsConsent } from './analyticsConsent';
 import type { Account } from '../../../contracts/services';
 
@@ -44,7 +50,10 @@ function SwitchRow({ title, subtitle, value, onChange, disabled }: { title: stri
 }
 
 export function SettingsScreen() {
+  const t = useT();
   const router = useRouter();
+  const llm = useLlm();
+  const { status: sync } = useSyncStatus();
   const services = useServices();
   const { biometric } = useSecurity();
   const available = useBiometricAvailable();
@@ -67,13 +76,14 @@ export function SettingsScreen() {
   }, [services]));
 
   const defaultAccount = accounts.find((a) => a.id === defaultAccountId) ?? accounts[0];
-  const lockLabel = biometricOn ? 'Biometrics and PIN' : 'PIN';
+  const lockLabel = t(biometricOn ? 'settings.lock.biometricPin' : 'settings.lock.pin');
+  const accountValue = !sync ? undefined : !sync.signedIn ? t('settings.account.signedOut') : sync.enabled ? t('settings.account.syncOn') : t('settings.account.finish');
 
   const toggleBiometric = async (next: boolean) => {
     setNote(null);
     if (next) {
-      const ok = await biometric.authenticate('Confirm to use biometrics with Finny');
-      if (!ok) { setNote('Biometric check did not work, so it stays off.'); return; }
+      const ok = await biometric.authenticate(t('settings.biometric.prompt'));
+      if (!ok) { setNote(t('settings.biometric.failed')); return; }
     }
     services.settings.set(SETTING_KEYS.biometricEnabled, next);
     services.settings.set(SETTING_KEYS.lockType, next ? 'biometric_pin' : 'pin');
@@ -88,57 +98,71 @@ export function SettingsScreen() {
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
-    <Screen title="Settings" scroll noBottomInset>
-      <Section title="General">
-        <Row title="Default currency" subtitle={currency} onPress={() => setSheet('currency')} accessibilityLabel={`Default currency, ${currency}`} />
-        <Divider />
-        <Row title="Default account" subtitle={defaultAccount?.name ?? 'None yet'} onPress={() => setSheet('account')} disabled={accounts.length === 0} accessibilityLabel={`Default account, ${defaultAccount?.name ?? 'none yet'}`} />
-        <Divider />
-        <Row title="Categories" onPress={() => router.push('/categories')} />
-        <Divider />
-        <Row title="Accounts" onPress={() => router.push('/accounts')} />
+    <Screen title={t('settings.title')} scroll noBottomInset>
+      <Section title={t('settings.section.account')}>
+        <Row title={t('settings.account.row')} value={accountValue} onPress={() => router.push('/account')}
+          accessibilityLabel={`${t('settings.account.row')}${accountValue ? `, ${accountValue}` : ''}`} />
       </Section>
 
-      <Section title="Lock and security">
-        <Row title="Lock type" value={lockLabel} subtitle="A PIN is always required." />
+      <Section title={t('settings.section.currency')}>
+        <Row title={t('settings.defaultCurrency')} value={currency} onPress={() => setSheet('currency')} accessibilityLabel={`${t('settings.defaultCurrency')}, ${currency}`} />
+        <Divider />
+        <RatesSettingsRow />
+      </Section>
+
+      <Section title={t('settings.section.recurring')}>
+        <RecurringSettingsRow />
+      </Section>
+
+      <Section title={t('settings.section.language')}>
+        <LanguageSettingsRow />
+      </Section>
+
+      <Section title={t('settings.section.general')}>
+        <Row title={t('settings.defaultAccount')} subtitle={defaultAccount?.name ?? t('settings.none')} onPress={() => setSheet('account')} disabled={accounts.length === 0}
+          accessibilityLabel={`${t('settings.defaultAccount')}, ${defaultAccount?.name ?? t('settings.none')}`} />
+        <Divider />
+        <Row title={t('settings.categories')} onPress={() => router.push('/categories')} />
+        <Divider />
+        <Row title={t('settings.accounts')} onPress={() => router.push('/accounts')} />
+      </Section>
+
+      <Section title={t('settings.section.backup')}>
+        <Row title={t('settings.backup.row')} subtitle={t('settings.backup.hint')} onPress={() => router.push('/backup')} />
+      </Section>
+
+      <Section title={t('settings.section.localAi')}>
+        <Row title={t('settings.localAi.row')} subtitle={t('settings.localAi.hint')} value={llm.isEnabled() ? t('settings.on') : t('settings.off')}
+          onPress={() => router.push('/local-ai')} accessibilityLabel={`${t('settings.localAi.row')}, ${llm.isEnabled() ? t('settings.on') : t('settings.off')}`} />
+      </Section>
+
+      <Section title={t('settings.section.security')}>
+        <Row title={t('settings.lock.type')} value={lockLabel} subtitle={t('settings.lock.hint')} />
         <Divider />
         <SwitchRow
-          title="Use Face ID or fingerprint"
-          subtitle={available === false ? 'Not available on this device.' : 'Fastest way to unlock. Works offline.'}
+          title={t('settings.biometric.title')}
+          subtitle={available === false ? t('settings.biometric.unavailable') : t('settings.biometric.hint')}
           value={biometricOn}
           onChange={toggleBiometric}
           disabled={available !== true}
         />
-        {note ? <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite" style={{ paddingBottom: 8 }}>{`Error: ${note}`}</AppText> : null}
-      </Section>
-
-      <Section title="Privacy">
-        <SwitchRow
-          title="Share anonymous usage data"
-          subtitle="Off by default. Never includes your amounts, notes or PIN."
-          value={analytics}
-          onChange={toggleAnalytics}
-        />
-      </Section>
-
-      <Section title="Data">
-        <Row title="Backup and export" subtitle="Coming soon" disabled onPress={() => undefined} accessibilityLabel="Backup and export, coming soon, not available yet" trailing={<View />} />
+        {note ? <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite" style={{ paddingBottom: 8 }}>{t('settings.errorPrefix', { message: note })}</AppText> : null}
         <Divider />
-        <Row title="Sync and devices" subtitle="Coming soon" disabled onPress={() => undefined} accessibilityLabel="Sync and devices, coming soon, not available yet" trailing={<View />} />
+        <SwitchRow title={t('settings.analytics.title')} subtitle={t('settings.analytics.hint')} value={analytics} onChange={toggleAnalytics} />
       </Section>
 
-      <Section title="About">
-        <Row title="Finny" value={`Version ${version}`} subtitle="Your data stays on this device." />
+      <Section title={t('settings.section.about')}>
+        <Row title={t('settings.about.name')} value={t('settings.about.version', { version })} subtitle={t('settings.about.hint')} />
       </Section>
 
-      <Sheet visible={sheet === 'currency'} title="Default currency" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === 'currency'} title={t('settings.defaultCurrency')} onClose={() => setSheet(null)}>
         <SheetOptions
           options={Object.keys(CURRENCY_EXPONENTS).map((c) => ({ value: c, label: c }))}
           selected={currency}
           onSelect={(c) => { services.settings.set(SETTINGS_KEYS.defaultCurrency, c); setCurrency(c); setSheet(null); }}
         />
       </Sheet>
-      <Sheet visible={sheet === 'account'} title="Default account" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === 'account'} title={t('settings.defaultAccount')} onClose={() => setSheet(null)}>
         <SheetOptions
           options={accounts.map((a) => ({ value: a.id, label: a.name, description: a.currency }))}
           selected={defaultAccount?.id ?? null}

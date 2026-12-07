@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AppText, Card, Divider, Icon, Row, Screen, palette } from '../../components';
 import { useServices } from '../../providers';
-import { formatMinor } from '../../../domain/money';
+import { money as formatMinor } from '../shared/format';
 import type { Category, FlowKind } from '../../../contracts/services';
 import { colors } from '../../theme';
 import { currentPeriodStart, isIconName } from './categoryMeta';

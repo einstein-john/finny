@@ -76,28 +76,41 @@ export type ReadOutcome =
 
 const PAGE = 200;
 
-/** Sums matching transactions page by page (bounded), integer minor units only. */
-function totalFor(services: Services, a: Extract<ToolCall, { name: 'query_totals' }>['args'], currency: string): number {
+/**
+ * Sums matching transactions page by page (bounded), integer minor units only. Uses the same "effective amount" as the
+ * summaries (ADR-012): the account amount when the account is in `currency`, else the transaction's own amount.
+ * Rows in other currencies are NOT converted or counted as zero: they are reported via `otherCurrencies`.
+ */
+function totalFor(
+  services: Services, a: Extract<ToolCall, { name: 'query_totals' }>['args'], currency: string,
+): { total: number; otherCurrencies: string[] } {
+  const accountCurrency = new Map(services.accounts.list({ includeArchived: true }).map((x) => [x.id, x.currency]));
   const amounts: number[] = [];
+  const other = new Set<string>();
   for (let offset = 0; offset < PAGE * 50; offset += PAGE) {
     const page = services.transactions.list(
       { from: a.from, to: a.to, kind: a.kind, ...(a.categoryId ? { categoryId: a.categoryId } : {}) },
       { limit: PAGE, offset },
     );
-    for (const t of page) if (t.currency === currency) amounts.push(t.amountMinor);
+    for (const t of page) {
+      if (t.accountAmountMinor !== null && accountCurrency.get(t.accountId) === currency) amounts.push(t.accountAmountMinor);
+      else if (t.currency === currency) amounts.push(t.amountMinor);
+      else other.add(t.currency);
+    }
     if (page.length < PAGE) break;
   }
-  return sumMinor(amounts);
+  return { total: sumMinor(amounts), otherCurrencies: [...other].sort() };
 }
 
 export function executeRead(call: ToolCall, services: Services, currency: string, categoryName: (id: string | null) => string): ReadOutcome {
   switch (call.name) {
     case 'query_totals': {
       const a = call.args;
-      const total = totalFor(services, a, currency);
+      const { total, otherCurrencies } = totalFor(services, a, currency);
       const what = a.kind === 'expense' ? 'spent' : 'received';
       const where = a.categoryId ? ` on ${categoryName(a.categoryId)}` : '';
-      const text = `You’ve ${what} ${money(total, currency)}${where} from ${a.from} to ${a.to}.`;
+      const extra = otherCurrencies.length > 0 ? ` Not included: amounts in ${otherCurrencies.join(', ')}.` : ''; // i18n-pending
+      const text = `You’ve ${what} ${money(total, currency)}${where} from ${a.from} to ${a.to}.${extra}`;
       let budgetLine: string | undefined;
       if (a.kind === 'expense' && a.categoryId && monthStartOf(a.from) === monthStartOf(a.to)) {
         const p = services.budgets.listForMonth(monthStartOf(a.from)).find((b) => b.budget.categoryId === a.categoryId);

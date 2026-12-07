@@ -77,7 +77,7 @@ export function createAccountService(ctx: Ctx): AccountService {
         }
         if (patch.currency !== undefined && patch.currency !== cur.currency) {
           if (!isSupportedCurrency(patch.currency)) throw new ValidationError(`Unsupported currency: ${patch.currency}`);
-          const used = db.get('SELECT 1 AS x FROM transactions WHERE account_id = ? LIMIT 1', [id]);
+          const used = db.get('SELECT 1 AS x FROM transactions WHERE account_id = ? OR to_account_id = ? LIMIT 1', [id, id]);
           if (used) throw new ValidationError('Account currency cannot change once it has transactions');
           next.currency = patch.currency;
         }
@@ -101,12 +101,24 @@ export function createAccountService(ctx: Ctx): AccountService {
       });
     },
 
+    /**
+     * ADR-012/016, exact integer arithmetic, no rates:
+     * opening + income - expense (each COALESCE(account_amount_minor, amount_minor))
+     *         - transfers out (amount_minor) + transfers in (COALESCE(to_amount_minor, amount_minor)).
+     */
     balanceMinor(id) {
       const acc = mustGet(id);
-      const r = db.get<{ delta: number | null }>(
-        `SELECT SUM(CASE kind WHEN 'income' THEN amount_minor WHEN 'expense' THEN -amount_minor ELSE 0 END) AS delta
+      const own = db.get<{ delta: number | null }>(
+        `SELECT SUM(CASE kind
+                      WHEN 'income' THEN COALESCE(account_amount_minor, amount_minor)
+                      WHEN 'expense' THEN -COALESCE(account_amount_minor, amount_minor)
+                      WHEN 'transfer' THEN -amount_minor
+                      ELSE 0 END) AS delta
          FROM transactions WHERE account_id = ? AND deleted_at IS NULL`, [id]);
-      return acc.opening_balance_minor + (r?.delta ?? 0);
+      const inbound = db.get<{ s: number | null }>(
+        `SELECT SUM(COALESCE(to_amount_minor, amount_minor)) AS s
+         FROM transactions WHERE to_account_id = ? AND kind = 'transfer' AND deleted_at IS NULL`, [id]);
+      return acc.opening_balance_minor + (own?.delta ?? 0) + (inbound?.s ?? 0);
     },
   };
 }

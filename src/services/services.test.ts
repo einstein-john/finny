@@ -166,15 +166,15 @@ describe('transactions update/delete/list', () => {
     return { ...ctx, tx: r.transaction };
   }
 
-  it('update writes outbox with id:updatedAt key, even in the same millisecond', () => {
+  it('update outbox key is id:baseVersion:operation; edits before a sync collapse into one pending row (ADR-014)', () => {
     const { services, tx, outbox } = withTx();
     services.transactions.update(tx.id, { note: 'a' });
     const u2 = services.transactions.update(tx.id, { note: 'b' });
-    const keys = outbox().filter((o) => o.operation === 'update').map((o) => o.idempotency_key);
-    expect(keys).toHaveLength(2);
-    expect(new Set(keys).size).toBe(2);
-    expect(keys[1]).toBe(`${tx.id}:${u2.updatedAt}`);
-    expect(u2.updatedAt).toBeGreaterThan(tx.updatedAt);
+    const ups = outbox().filter((o) => o.operation === 'update');
+    expect(ups).toHaveLength(1);
+    expect(ups[0].idempotency_key).toBe(`${tx.id}:0:update`);
+    expect(JSON.parse(ups[0].payload_json).note).toBe('b'); // latest payload wins
+    expect(u2.updatedAt).toBeGreaterThan(tx.updatedAt); // updated_at still strictly increases per row
   });
 
   it('update validates and can clear category', () => {
@@ -377,8 +377,9 @@ describe('settings', () => {
     expect(services.settings.get<{ a: number }>('k')).toEqual({ a: 3 });
     expect(db.all('SELECT 1 FROM app_settings')).toHaveLength(1);
     const ob = outbox();
-    expect(ob.map((o) => o.operation)).toEqual(['insert', 'update', 'update']);
-    expect(new Set(ob.map((o) => o.idempotency_key)).size).toBe(3);
+    expect(ob.map((o) => o.operation)).toEqual(['insert', 'update']); // second and third edit collapse (same key)
+    expect(new Set(ob.map((o) => o.idempotency_key)).size).toBe(2);
+    expect(JSON.parse(ob[1].payload_json).value_json).toBe('{"a":3}');
     expect(() => services.settings.set('x', undefined)).toThrow();
     expect(() => services.settings.set('', 1)).toThrow();
   });

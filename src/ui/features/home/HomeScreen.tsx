@@ -2,9 +2,11 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, fonts } from '../../theme';
+import { PendingRecurringBanner } from '../recurring';
 import { TransactionRow, useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { monthName, monthStartOf, money, percentOf, todayISO } from '../shared/format';
+import { mergeRates, RatesStatusLabel, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
 import { UndoSnackbar } from '../shared/undo';
 import { Btn, Card, EmptyState, ErrorNotice, Header, Page, ProgressBar, Skeleton, T } from '../shared/ui';
@@ -16,23 +18,28 @@ export function HomeScreen() {
   const base = baseQ.data;
   const today = todayISO();
   const month = monthStartOf(today);
-  const currency = base?.currency ?? 'USD';
+  const reporting = base?.reportingCurrency ?? 'USD';
 
   const q = useFocusData(() => {
-    const totals = services.summaries.monthTotals(month, currency);
-    const overall = services.budgets.listForMonth(month).find((p) => p.budget.categoryId === null && p.budget.currency === currency);
+    const nowMs = Date.now();
+    const totals = services.summaries.convertedMonthTotals(month, reporting, nowMs);
+    // The overall budget is shown in its own currency, with spending converted into it (ADR-012).
+    const overall = services.budgets.listForMonthConverted(month, nowMs).find((p) => p.budget.categoryId === null);
     const recent = services.transactions.list({}, { limit: 5, offset: 0 });
     const anyTx = recent.length > 0 || services.transactions.list({}, { limit: 1, offset: 0 }).length > 0;
-    return { totals, overall, recent, anyTx };
-  }, [services, month, currency]);
+    const rates = mergeRates([totals, ...(overall ? [overall] : [])]);
+    return { totals, overall, recent, anyTx, rates };
+  }, [services, month, reporting]);
 
   const data = q.data;
   const err = q.error ?? baseQ.error;
   const goAdd = () => router.push('/transaction/new');
+  const budgetCur = data?.overall?.budget.currency ?? reporting;
 
   return (
     <Page>
       <Header title="Home" large />
+      <View style={{ paddingHorizontal: 20 }}><PendingRecurringBanner /></View>
       {err ? (
         <ErrorNotice message={err} onRetry={() => { q.reload(); baseQ.reload(); }} />
       ) : !data || !base ? (
@@ -54,10 +61,10 @@ export function HomeScreen() {
                 <T
                   style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8, color: data.overall.overBudget ? colors.danger : colors.ink }}
                   accessibilityLabel={data.overall.overBudget
-                    ? `Over budget by ${money(-data.overall.remainingMinor, currency)}`
-                    : `${money(data.overall.remainingMinor, currency)} remaining`}
+                    ? `Over budget by ${money(-data.overall.remainingMinor, budgetCur)}`
+                    : `${money(data.overall.remainingMinor, budgetCur)} remaining`}
                 >
-                  {data.overall.overBudget ? `−${money(-data.overall.remainingMinor, currency)}` : money(data.overall.remainingMinor, currency)}
+                  {data.overall.overBudget ? `−${money(-data.overall.remainingMinor, budgetCur)}` : money(data.overall.remainingMinor, budgetCur)}
                 </T>
                 <ProgressBar
                   over={data.overall.overBudget}
@@ -65,27 +72,31 @@ export function HomeScreen() {
                   label={`${percentOf(data.overall.spentMinor, data.overall.budget.amountMinor)} percent of overall budget used`}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T v="caption">{`Spent ${money(data.overall.spentMinor, currency)}`}</T>
-                  <T v="small">{`Budget ${money(data.overall.budget.amountMinor, currency)}`}</T>
+                  <T v="caption">{`Spent ${money(data.overall.spentMinor, budgetCur)}`}</T>
+                  <T v="small">{`Budget ${money(data.overall.budget.amountMinor, budgetCur)}`}</T>
                 </View>
               </>
             ) : (
               <>
                 <T v="caption" style={{ color: '#4A5A52' }}>{`Spent in ${monthName(month)}`}</T>
-                <T style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 }}>{money(data.totals.expenseMinor, currency)}</T>
+                <T style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 }}>{money(data.totals.expenseMinor, reporting)}</T>
                 <T v="small">Set an overall monthly budget to see what&apos;s left.</T>
                 <Btn title="Set a budget" kind="secondary" onPress={() => router.push('/budget/set')} />
               </>
             )}
           </Card>
+          <View style={{ gap: 4 }}>
+            <RatesStatusLabel rates={data.rates} reportingCurrency={reporting} />
+            <UnconvertedNote unconverted={data.rates.unconverted} />
+          </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
               <T v="caption" style={{ color: '#4A5A52' }}>{'↓ Income'}</T>
-              <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.incomeMinor, currency)}</T>
+              <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.incomeMinor, reporting)}</T>
             </Card>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
               <T v="caption" style={{ color: '#4A5A52' }}>{'↑ Expenses'}</T>
-              <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.expenseMinor, currency)}</T>
+              <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.expenseMinor, reporting)}</T>
             </Card>
           </View>
           <View style={{ flexDirection: 'row', gap: 10 }}>

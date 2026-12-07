@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { TransactionSource } from '../../../contracts/services';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
-import { longDate, signedMoney } from '../shared/format';
+import { longDate, money, signedMoney } from '../shared/format';
 import { notifyDataChanged, setPendingUndo, useFocusData } from '../shared/refresh';
 import { Btn, Card, EmptyState, ErrorNotice, Header, IconButton, Page, T } from '../shared/ui';
 import { colors, fonts } from '../../theme';
@@ -14,6 +14,7 @@ const SOURCE_LABEL: Record<TransactionSource, string> = {
   chat_keyword: 'Added in chat',
   chat_llm: 'Added in chat',
   receipt_ocr: 'From receipt scan',
+  recurring: 'From a recurring rule',
 };
 
 export function TransactionDetailScreen({ id }: { id: string }) {
@@ -46,27 +47,47 @@ export function TransactionDetailScreen({ id }: { id: string }) {
     );
   }
 
+  const isTransfer = tx.kind === 'transfer';
+  const kindWord = isTransfer ? 'Transfer' : tx.kind === 'income' ? 'Income' : 'Expense'; // i18n-pending
+  const amountText = signedMoney(tx.kind, tx.amountMinor, tx.currency);
+  const accountCurrency = base.accountCurrency(tx.accountId) ?? tx.currency;
+  const destCurrency = tx.toAccountId ? base.accountCurrency(tx.toAccountId) : undefined;
+  const heading = isTransfer
+    ? `${base.accountName(tx.accountId)} → ${tx.toAccountId ? base.accountName(tx.toAccountId) : 'Unknown account'}`
+    : tx.merchant || tx.note || base.categoryName(tx.categoryId);
+
   return (
     <Page scroll>
       <Header
-        title="Transaction" onBack={() => router.back()}
+        title={isTransfer ? 'Transfer' : 'Transaction'} onBack={() => router.back()}
         right={<IconButton label="Edit" glyph={'✎'} onPress={() => router.push(`/transaction/edit/${tx.id}`)} />}
       />
       <View style={{ paddingHorizontal: 20, gap: 16 }}>
         <Card style={{ alignItems: 'center', gap: 6 }}>
-          <T v="h2" accessibilityRole="header">{tx.merchant || tx.note || base.categoryName(tx.categoryId)}</T>
+          <T v="h2" accessibilityRole="header">{heading}</T>
           <T
             style={{ fontSize: 36, fontFamily: fonts.display, color: tx.kind === 'income' ? colors.primaryDark : colors.ink }}
-            accessibilityLabel={`${tx.kind === 'income' ? 'Income' : 'Expense'} ${signedMoney(tx.kind, tx.amountMinor, tx.currency)}`}
+            accessibilityLabel={`${kindWord} ${amountText}`}
           >
-            {signedMoney(tx.kind, tx.amountMinor, tx.currency)}
+            {amountText}
           </T>
-          <T v="bodyMedium">{base.categoryName(tx.categoryId)}</T>
+          {tx.accountAmountMinor !== null ? (
+            <T v="bodyMedium" accessibilityLabel={`Charged to account ${money(tx.accountAmountMinor, accountCurrency)}`}>
+              {`${money(tx.accountAmountMinor, accountCurrency)} charged to account`}{/* i18n-pending */}
+            </T>
+          ) : null}
+          {isTransfer && tx.toAmountMinor !== null && destCurrency ? (
+            <T v="bodyMedium" accessibilityLabel={`Received ${money(tx.toAmountMinor, destCurrency)}`}>
+              {`${money(tx.toAmountMinor, destCurrency)} received`}{/* i18n-pending */}
+            </T>
+          ) : null}
+          {isTransfer ? null : <T v="bodyMedium">{base.categoryName(tx.categoryId)}</T>}
           <T v="small">{SOURCE_LABEL[tx.source]}</T>
         </Card>
         <View style={{ gap: 4 }}>
-          <Detail label="Type" value={tx.kind === 'income' ? 'Income' : 'Expense'} />
-          <Detail label="Account" value={base.accountName(tx.accountId)} />
+          <Detail label="Type" value={kindWord} />
+          <Detail label={isTransfer ? 'From account' : 'Account'} value={base.accountName(tx.accountId)} />
+          {isTransfer ? <Detail label="To account" value={tx.toAccountId ? base.accountName(tx.toAccountId) : 'Unknown account'} /> : null}
           <Detail label="Date" value={longDate(tx.occurredOn)} />
           <Detail label="Currency" value={tx.currency} />
           {tx.note ? <Detail label="Note" value={tx.note} /> : null}

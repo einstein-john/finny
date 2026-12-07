@@ -5,8 +5,14 @@ describe('default registry', () => {
   it('knows all codes', () => {
     expect(isValid('account_type', 'cash')).toBe(true);
     expect(isValid('flow_kind', 'transfer')).toBe(false);
+    expect(isValid('transaction_kind', 'transfer')).toBe(true);
+    expect(isValid('category_kind', 'transfer')).toBe(false);
+    expect(isValid('transaction_source', 'recurring')).toBe(true);
+    expect(isValid('llm_runtime', 'llama_rn')).toBe(true);
+    expect(isValid('occurrence_status', 'skipped')).toBe(true);
+    expect(isValid('rates_mode', 'auto')).toBe(true);
     expect(isValid('nope', 'x')).toBe(false);
-    expect(Object.keys(ENUMS)).toHaveLength(7);
+    expect(Object.keys(ENUMS)).toHaveLength(15);
   });
   it('passes unknown codes through unchanged', () => {
     expect(normalizeEnum('account_type', 'crypto')).toBe('crypto');
