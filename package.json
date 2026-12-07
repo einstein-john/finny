@@ -54,7 +54,7 @@
     "lint": "expo lint",
     "build:icons": "node scripts/build-icons.js",
     "lint:i18n": "node scripts/check-literal-strings.js",
-    "setup": "npm install --legacy-peer-deps && npm install --prefix server"
+    "setup": "npm install && npm install --prefix server"
   },
   "private": true
 }
