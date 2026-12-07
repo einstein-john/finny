@@ -4,6 +4,7 @@ const settings = {
   'settings.section.currency': 'Para birimi ve kurlar',
   'settings.section.recurring': 'Yinelenenler',
   'settings.section.language': 'Dil',
+  'settings.section.appearance': 'Görünüm',
   'settings.section.general': 'Genel',
   'settings.section.backup': 'Yedekleme ve dışa aktarma',
   'settings.section.localAi': 'Yerel yapay zeka (sohbet)',
@@ -39,6 +40,12 @@ const settings = {
   'settings.about.name': 'Finny',
   'settings.about.version': 'Sürüm {version}',
   'settings.about.hint': 'Senkronizasyonu açmadıkça verileriniz bu cihazda kalır.',
+  'settings.appearance.title': 'Görünüm',
+  'settings.appearance.system': 'Sistemi izle',
+  'settings.appearance.light': 'Açık',
+  'settings.appearance.dark': 'Koyu',
+  'settings.appearance.hint': 'Sistemi izle, cihazınızın ayarını kullanır. Hemen uygulanır.',
+  'settings.appearance.error': 'Seçiminiz kaydedilemedi. Görünüm şimdilik değişti ancak Finny\'yi yeniden açtığınızda sıfırlanabilir.',
 } as const;
 
 export default settings;

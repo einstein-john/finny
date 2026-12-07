@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActionRow, AppText, Button, Card, Divider, Row, Screen } from '../../components';
-import { colors } from '../../theme';
-import { palette } from '../../components/palette';
+import { useTheme } from '../../theme';
 import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import { ModelError } from '../../../llm/modelManager';
@@ -18,9 +17,10 @@ const CAP_KEY: Record<Capability, MessageKey> = {
 const mb = (bytes: number) => Math.round(bytes / (1024 * 1024));
 
 function Toggle({ title, subtitle, value, onChange, disabled }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const { colors } = useTheme();
   return (
     <Row title={title} subtitle={subtitle} trailing={
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.primary, false: palette.fieldBorder }}
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.primary, false: colors.fieldBorder }}
         accessibilityLabel={title} accessibilityState={{ checked: value, disabled: !!disabled }} />
     } />
   );

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { palette } from './palette';
+import { useTheme } from '../theme';
 
 export interface RowProps {
   title: string;
@@ -23,6 +23,7 @@ export interface RowProps {
 
 /** List row, min 56px high (design). Pressable only when onPress is given. */
 export function Row({ title, subtitle, leading, value, valueSecondary, trailing, onPress, disabled, accessibilityLabel, accessibilityHint, style }: RowProps) {
+  const { colors } = useTheme();
   const body = (
     <>
       {leading ? <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>{leading}</View> : null}
@@ -36,7 +37,7 @@ export function Row({ title, subtitle, leading, value, valueSecondary, trailing,
           {valueSecondary ? <AppText variant="caption" tone="muted">{valueSecondary}</AppText> : null}
         </View>
       ) : null}
-      {trailing ?? (onPress ? <Icon name="chevron" size={22} color={palette.textMuted} /> : null)}
+      {trailing ?? (onPress ? <Icon name="chevron" size={22} color={colors.textMuted} /> : null)}
     </>
   );
   const base: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 };

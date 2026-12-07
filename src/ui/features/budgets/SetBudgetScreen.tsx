@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
 import { enabledCurrencies } from '../../../domain/currency';
@@ -17,6 +17,7 @@ type Scope = 'category' | 'overall';
 
 /** Design: SetBudget. Monthly, no rollover; a budget keeps the currency it was made in. */
 export function SetBudgetScreen({ budgetId, month: monthParam, categoryId: categoryParam, amount: amountParam }: { budgetId?: string; month?: string; categoryId?: string; amount?: string }) {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();

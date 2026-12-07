@@ -6,8 +6,8 @@ import { dueDatesBetween } from '../../../domain/recurrence';
 import { getDeviceLocaleTag } from '../../../i18n';
 import { formatDate } from '../../../i18n/format';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Card, Divider, Row, Screen, palette } from '../../components';
-import { colors } from '../../theme';
+import { AppText, Button, Card, Divider, Row, Screen } from '../../components';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { money, shiftDays, todayISO } from '../shared/format';
@@ -19,6 +19,7 @@ import { namesFrom } from './useRecurringNames';
 const fmt = (iso: string) => formatDate(iso, getDeviceLocaleTag());
 
 export function RecurringScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -102,7 +103,7 @@ export function RecurringScreen() {
                   trailing={
                     <Switch
                       value={r.isActive} onValueChange={(v) => toggle(r, v)}
-                      trackColor={{ true: colors.primary, false: palette.fieldBorder }}
+                      trackColor={{ true: colors.primary, false: colors.fieldBorder }}
                       accessibilityLabel={t('recurring.rule.toggle', { name: title })}
                       accessibilityState={{ checked: r.isActive }}
                     />

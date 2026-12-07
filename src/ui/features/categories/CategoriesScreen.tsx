@@ -2,18 +2,19 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Card, Divider, Icon, Row, Screen, palette } from '../../components';
+import { AppText, Card, Divider, Icon, Row, Screen } from '../../components';
 import { useServices } from '../../providers';
 import { money as formatMinor } from '../shared/format';
 import type { Category, FlowKind } from '../../../contracts/services';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { currentPeriodStart, isIconName } from './categoryMeta';
 
 function Segmented({ value, onChange }: { value: FlowKind; onChange: (v: FlowKind) => void }) {
+  const { colors } = useTheme();
   const t = useT();
   const opts: { v: FlowKind; label: string }[] = [{ v: 'expense', label: t('shared.kind.expense') }, { v: 'income', label: t('shared.kind.income') }];
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: palette.chipBg, borderRadius: 12, padding: 4 }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: colors.chipBg, borderRadius: 12, padding: 4 }}>
       {opts.map((o) => {
         const sel = o.v === value;
         return (
@@ -23,7 +24,7 @@ function Segmented({ value, onChange }: { value: FlowKind; onChange: (v: FlowKin
             accessibilityRole="tab"
             accessibilityState={{ selected: sel }}
             accessibilityLabel={o.label}
-            style={{ flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? '#FFFFFF' : 'transparent', borderWidth: sel ? 1 : 0, borderColor: palette.divider }}
+            style={{ flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: sel ? colors.surface : 'transparent', borderWidth: sel ? 1 : 0, borderColor: colors.divider }}
           >
             <AppText variant="label" tone={sel ? 'ink' : 'muted'} style={{ fontWeight: '600' }}>{o.label}</AppText>
           </Pressable>
@@ -34,6 +35,7 @@ function Segmented({ value, onChange }: { value: FlowKind; onChange: (v: FlowKin
 }
 
 export function CategoriesScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();

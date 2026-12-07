@@ -3,11 +3,13 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { detectDeviceLocale } from '../../../i18n';
 import { useT } from '../../../i18n/react';
-import { AppText, Card, Divider, Icon, Screen, palette } from '../../components';
+import { AppText, Card, Divider, Icon, Screen } from '../../components';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, type LanguageChoice } from './languageSetting';
 import { useLanguageChoice } from './useLanguageChoice';
+import { useTheme } from '../../theme';
 
 function ChoiceRow({ title, subtitle, selected, onPress }: { title: string; subtitle?: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -20,7 +22,7 @@ function ChoiceRow({ title, subtitle, selected, onPress }: { title: string; subt
         <AppText variant="bodyStrong" style={selected ? { fontWeight: '700' } : undefined}>{title}</AppText>
         {subtitle ? <AppText variant="caption" tone="muted">{subtitle}</AppText> : null}
       </View>
-      {selected ? <Icon name="check" size={22} color={palette.deep} /> : null}
+      {selected ? <Icon name="check" size={22} color={colors.icon} /> : null}
     </Pressable>
   );
 }

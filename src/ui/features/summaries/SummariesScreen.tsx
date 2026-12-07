@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { monthName, monthShortName, monthStartOf, monthYearLabel, money, percentOf, shiftMonths, todayISO } from '../shared/format';
 import { mergeRates, RatesStatusLabel, RatesSummary, UnconvertedNote } from '../shared/rates';
 import { useFocusData } from '../shared/refresh';
-import { EmptyState, ErrorNotice, Header, Page, ProgressBar, Segmented, Skeleton, T, ui } from '../shared/ui';
+import { EmptyState, ErrorNotice, Header, Page, ProgressBar, Segmented, Skeleton, T } from '../shared/ui';
 
 type Range = 'month' | '3m' | 'year';
 const SPAN: Record<Range, number> = { month: 1, '3m': 3, year: 12 };
 
 export function SummariesScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -89,7 +90,7 @@ export function SummariesScreen() {
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}
               >
                 {range !== 'year' ? <T style={{ fontSize: 10 }} numberOfLines={1} adjustsFontSizeToFit>{money(m.expenseMinor, currency)}</T> : null}
-                <View style={{ width: '70%', height: `${Math.max(2, percentOf(m.expenseMinor, maxMonth) * 0.8)}%`, backgroundColor: m.periodStart === thisMonth ? colors.primary : ui.fieldBorder, borderRadius: 4, marginVertical: 2 }} />
+                <View style={{ width: '70%', height: `${Math.max(2, percentOf(m.expenseMinor, maxMonth) * 0.8)}%`, backgroundColor: m.periodStart === thisMonth ? colors.primary : colors.fieldBorder, borderRadius: 4, marginVertical: 2 }} />
                 <T v="small" style={{ fontSize: 11 }}>{monthShortName(m.periodStart)}</T>
               </View>
             ))}

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { ConvertedBudgetProgress } from '../../../contracts/services';
 import { useT } from '../../../i18n/react';
 import type { TranslateFn } from '../../../i18n';
-import { colors, fonts } from '../../theme';
+import { fonts, useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { monthName, monthStartOf, monthYearLabel, money, percentOf, shiftMonths, todayISO } from '../shared/format';
@@ -22,6 +22,7 @@ function statusText(p: ConvertedBudgetProgress, t: TranslateFn): string {
 }
 
 export function BudgetsScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -68,7 +69,7 @@ export function BudgetsScreen() {
                 currencies: overall.unconverted.currencies.join(', '),
               })} onPress={() => edit(overall)}>
               <Card style={{ gap: 10 }}>
-                <T v="caption" style={{ color: '#4A5A52' }}>{t('budgets.overall', { month: monthName(month) })}</T>
+                <T v="caption" style={{ color: colors.textMuted }}>{t('budgets.overall', { month: monthName(month) })}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                   <T style={{ fontSize: 28, fontFamily: fonts.display }}>{money(overall.spentMinor, overall.budget.currency)}</T>
                   <T v="small">{t('budgets.of', { amount: money(overall.budget.amountMinor, overall.budget.currency) })}</T>
@@ -98,7 +99,7 @@ export function BudgetsScreen() {
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <T v="bodyMedium" style={{ flex: 1 }}>{name}</T>
-                  <T v="caption" style={{ color: p.overBudget ? colors.danger : '#4A5A52' }}>{p.overBudget ? `⚠ ${statusText(p, t)}` : statusText(p, t)}</T>
+                  <T v="caption" style={{ color: p.overBudget ? colors.danger : colors.textMuted }}>{p.overBudget ? `⚠ ${statusText(p, t)}` : statusText(p, t)}</T>
                 </View>
                 <ProgressBar over={p.overBudget} percent={pct} label={t('budgets.progress.category', { percent: pct })} />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

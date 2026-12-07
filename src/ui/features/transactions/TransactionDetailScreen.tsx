@@ -9,7 +9,7 @@ import { useServices } from '../shared/deps';
 import { longDate, money, signedMoney } from '../shared/format';
 import { notifyDataChanged, setPendingUndo, useFocusData } from '../shared/refresh';
 import { Btn, Card, EmptyState, ErrorNotice, Header, IconButton, Page, T } from '../shared/ui';
-import { colors, fonts } from '../../theme';
+import { fonts, useTheme } from '../../theme';
 
 const SOURCE_LABEL: Record<TransactionSource, MessageKey> = {
   manual: 'transactions.source.manual',
@@ -20,6 +20,7 @@ const SOURCE_LABEL: Record<TransactionSource, MessageKey> = {
 };
 
 export function TransactionDetailScreen({ id }: { id: string }) {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();

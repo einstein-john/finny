@@ -2,7 +2,7 @@ import React from 'react';
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { hasFeature } from '../../src/core/entitlements';
-import { colors, fonts } from '../../src/ui/theme';
+import { fonts, useTheme } from '../../src/ui/theme';
 import { Icon, type IconName } from '../../src/ui/components';
 import { useT } from '../../src/i18n/react';
 
@@ -14,12 +14,13 @@ function tabIcon(name: IconName) {
 
 export default function TabsLayout() {
   const t = useT();
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#4A5A52',
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontFamily: fonts.bodyMedium, fontSize: 12 },
         tabBarStyle: { minHeight: 60, backgroundColor: colors.surface, borderTopColor: colors.border },
         tabBarItemStyle: { minHeight: 56 },

@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, Card, Divider, Icon, Screen, palette } from '../../components';
-import { colors } from '../../theme';
+import { AppText, Button, Card, Divider, Icon, Screen } from '../../components';
+import { useTheme } from '../../theme';
 import { SETTING_KEYS, useSecurity, useServices } from '../../providers';
 import { useBiometricAvailable } from '../lock/useBiometricAvailable';
 import { OnboardingHeader } from './OnboardingHeader';
 
 export function LockChoiceScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -35,7 +36,7 @@ export function LockChoiceScreen() {
     <Screen scroll footer={<Button label={t('onboarding.lock.create')} onPress={next} />}>
       <OnboardingHeader step={2} onBack={() => router.back()} />
       <View style={{ gap: 16, paddingTop: 12 }}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: palette.tint, alignItems: 'center', justifyContent: 'center' }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="lock" size={34} />
         </View>
         <AppText variant="title" accessibilityRole="header">{t('onboarding.lock.title')}</AppText>
@@ -52,7 +53,7 @@ export function LockChoiceScreen() {
             value={enabled && available === true}
             onValueChange={toggle}
             disabled={available !== true}
-            trackColor={{ true: colors.primary, false: palette.fieldBorder }}
+            trackColor={{ true: colors.primary, false: colors.fieldBorder }}
             accessibilityLabel={t('onboarding.lock.biometric.title')}
             accessibilityState={{ checked: enabled && available === true, disabled: available !== true }}
           />
@@ -68,7 +69,7 @@ export function LockChoiceScreen() {
       </Card>
       {note ? <AppText variant="label" tone="danger" accessibilityLiveRegion="polite">{t('security.error', { message: note })}</AppText> : null}
 
-      <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, backgroundColor: palette.tint, borderRadius: 12, padding: 14 }}>
+      <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, backgroundColor: colors.tint, borderRadius: 12, padding: 14 }}>
         <Icon name="info" size={16} />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="label" style={{ fontWeight: '600' }}>{t('onboarding.lock.encrypted.title')}</AppText>

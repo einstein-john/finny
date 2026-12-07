@@ -1,11 +1,12 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { AppText, Icon, palette } from '../../components';
-import { colors, fonts } from '../../theme';
+import { AppText, Icon } from '../../components';
+import { fonts, useTheme } from '../../theme';
 import { PIN_LENGTH } from '../../../security';
 import { useT } from '../../../i18n/react';
 
 export function PinDots({ count }: { count: number }) {
+  const { colors } = useTheme();
   const t = useT();
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t('security.pin.dots.a11y', { count, length: PIN_LENGTH })} style={{ flexDirection: 'row', gap: 16, justifyContent: 'center' }}>
@@ -15,7 +16,7 @@ export function PinDots({ count }: { count: number }) {
           style={
             i < count
               ? { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.ink }
-              : { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: palette.fieldBorder }
+              : { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.fieldBorder }
           }
         />
       ))}
@@ -26,6 +27,7 @@ export function PinDots({ count }: { count: number }) {
 const DIGIT_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']];
 
 function Key({ label, onPress, disabled, children, a11y }: { label?: string; onPress: () => void; disabled?: boolean; children?: React.ReactNode; a11y: string }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -35,7 +37,7 @@ function Key({ label, onPress, disabled, children, a11y }: { label?: string; onP
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => ({
         flex: 1, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: pressed ? palette.chipBg : 'transparent', opacity: disabled ? 0.4 : 1,
+        backgroundColor: pressed ? colors.chipBg : 'transparent', opacity: disabled ? 0.4 : 1,
       })}
     >
       {children ?? <AppText style={{ fontFamily: fonts.bodySemi, fontSize: 28, lineHeight: 34 }}>{label}</AppText>}

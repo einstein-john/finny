@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { AppText, Button, palette } from '../components';
+import { AppText, Button } from '../components';
+import { ThemeProvider, brandColors, useTheme } from '../theme';
 import { t } from '../../i18n';
 import { bootstrapApp, type BootstrapResult } from './bootstrap';
 import { AppForegroundTasks } from './AppForegroundTasks';
 import { AppLocaleProvider } from './AppLocaleProvider';
+import { AppThemeProvider } from './AppThemeProvider';
 import { RuntimeProvider } from './RuntimeProvider';
 import { LockGateProvider } from './LockGateProvider';
 import { SecurityProvider } from './SecurityProvider';
@@ -29,6 +31,20 @@ function devDetail(e: unknown): string | undefined {
   if (!__DEV__) return undefined;
   const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   return raw.replace(/[0-9a-fA-F]{32,}/g, '[redacted]').slice(0, 400);
+}
+
+function BootError({ detail, onRetry }: { detail?: string; onRetry: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.bg }} accessibilityRole="alert">
+      <AppText variant="title">{t('app.boot.error.title')}</AppText>
+      <AppText variant="body" tone="muted">
+        {t('app.boot.error.body')}
+      </AppText>
+      {detail ? <AppText variant="caption" tone="muted" selectable>{detail}</AppText> : null}
+      <Button label={t('app.boot.retry')} onPress={onRetry} />
+    </View>
+  );
 }
 
 /**
@@ -67,24 +83,22 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
     [eraseFn],
   );
 
+  // Boot screens render before the services exist, so they follow the OS scheme only (no stored preference yet).
   if (state.status === 'loading') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.deep, gap: 16 }} accessible accessibilityLabel={t('app.boot.opening')} accessibilityLiveRegion="polite">
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <AppText variant="body" tone="onDarkMuted">{t('app.boot.opening')}</AppText>
-      </View>
+      <ThemeProvider>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: brandColors.deep, gap: 16 }} accessible accessibilityLabel={t('app.boot.opening')} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color={brandColors.onDark} />
+          <AppText variant="body" tone="onDarkMuted">{t('app.boot.opening')}</AppText>
+        </View>
+      </ThemeProvider>
     );
   }
   if (state.status === 'error') {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#FFFFFF' }} accessibilityRole="alert">
-        <AppText variant="title">{t('app.boot.error.title')}</AppText>
-        <AppText variant="body" tone="muted">
-          {t('app.boot.error.body')}
-        </AppText>
-        {state.detail ? <AppText variant="caption" tone="muted" selectable>{state.detail}</AppText> : null}
-        <Button label={t('app.boot.retry')} onPress={retry} />
-      </View>
+      <ThemeProvider>
+        <BootError detail={state.detail} onRetry={retry} />
+      </ThemeProvider>
     );
   }
   return (
@@ -92,12 +106,14 @@ export function AppBootstrap({ children }: { children: React.ReactNode }) {
       <SecurityProvider security={state.value.security}>
         <ServicesProvider services={state.value.services}>
           <RuntimeProvider runtime={state.value.runtime}>
-            <AppLocaleProvider>
-              <LockGateProvider>
-                <AppForegroundTasks />
-                {children}
-              </LockGateProvider>
-            </AppLocaleProvider>
+            <AppThemeProvider>
+              <AppLocaleProvider>
+                <LockGateProvider>
+                  <AppForegroundTasks />
+                  {children}
+                </LockGateProvider>
+              </AppLocaleProvider>
+            </AppThemeProvider>
           </RuntimeProvider>
         </ServicesProvider>
       </SecurityProvider>

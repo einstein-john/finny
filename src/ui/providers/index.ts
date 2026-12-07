@@ -3,6 +3,7 @@ export { SecurityProvider, useSecurity, type Security } from './SecurityProvider
 export { AppBootstrap, useAppReset } from './AppBootstrap';
 export { LockGateProvider, useLockGate, SETTING_KEYS, type GateState, type LockType } from './LockGateProvider';
 export { AppLocaleProvider } from './AppLocaleProvider';
+export { AppThemeProvider } from './AppThemeProvider';
 export { AppForegroundTasks } from './AppForegroundTasks';
 export { RuntimeProvider, useRuntime, useBackup, useSync, useLlm, useChatEngine } from './RuntimeProvider';
 export type { AppRuntime } from './bootstrap';

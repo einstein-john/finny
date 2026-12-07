@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { ActionRow, AppText, Button, Icon, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
+import { ActionRow, AppText, Button, Icon, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
 import { useServices } from '../../providers';
 import type { FlowKind } from '../../../contracts/services';
-import { colors } from '../../theme';
+import { brandColors, useTheme } from '../../theme';
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_ICON_LABELS, COLOR_NAMES, isIconName } from './categoryMeta';
 
 const NONE = '__none__';
 
 export function EditCategoryScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -85,7 +86,7 @@ export function EditCategoryScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('categories.form.iconA11y', { name: t(CATEGORY_ICON_LABELS[n]) })}
                 accessibilityState={{ selected: sel }}
-                style={{ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 2 : 1, borderColor: sel ? colors.primary : palette.fieldBorder, backgroundColor: sel ? palette.tint : '#FFFFFF' }}
+                style={{ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 2 : 1, borderColor: sel ? colors.primary : colors.fieldBorder, backgroundColor: sel ? colors.tint : colors.surface }}
               >
                 <Icon name={n} size={22} />
               </Pressable>
@@ -107,9 +108,9 @@ export function EditCategoryScreen() {
                 accessibilityLabel={t('categories.form.colorA11y', { name: t(COLOR_NAMES[c]) })}
                 accessibilityState={{ selected: sel }}
                 hitSlop={4}
-                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 3 : 2, borderColor: sel ? colors.ink : '#FFFFFF' }}
+                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, alignItems: 'center', justifyContent: 'center', borderWidth: sel ? 3 : 2, borderColor: sel ? colors.ink : colors.swatchRing }}
               >
-                {sel ? <Icon name="check" size={18} color={c === '#F5B93B' ? colors.ink : '#FFFFFF'} /> : null}
+                {sel ? <Icon name="check" size={18} color={c === brandColors.accent ? colors.onAccent : colors.onDark} /> : null}
               </Pressable>
             );
           })}

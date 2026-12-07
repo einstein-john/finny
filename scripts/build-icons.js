@@ -44,6 +44,7 @@ const ICON_MAP = {
   recurring: 'SyncOutlined',
   rates: 'TrendUp1Outlined',
   language: 'Globe1Outlined',
+  appearance: 'MoonHalfRight5Outlined',
   backup: 'CloudUploadOutlined',
   sync: 'SyncOutlined',
   receipt: 'Camera1Outlined', // no receipt icon in the free set

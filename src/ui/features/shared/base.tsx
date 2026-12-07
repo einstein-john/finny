@@ -2,12 +2,12 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { Account, Category, Transaction } from '../../../contracts/services';
 import { useT } from '../../../i18n/react';
-import { colors, hit } from '../../theme';
+import { hit, useTheme } from '../../theme';
 import { useServices } from './deps';
 import { money, signedMoney } from './format';
 import { readReportingCurrency } from './rates';
 import { useFocusData } from './refresh';
-import { T, ui } from './ui';
+import { T } from './ui';
 
 export interface BaseData {
   accounts: Account[];
@@ -53,6 +53,7 @@ export function useBaseData() {
 export function TransactionRow({
   tx, base, onPress,
 }: { tx: Transaction; base: BaseData; onPress: () => void }) {
+  const { colors } = useTheme();
   const t = useT();
   const isTransfer = tx.kind === 'transfer';
   const fromName = base.accountName(tx.accountId);
@@ -80,10 +81,10 @@ export function TransactionRow({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6,
-        backgroundColor: pressed ? ui.track : 'transparent',
+        backgroundColor: pressed ? colors.chipBg : 'transparent',
       })}
     >
-      <View accessible={false} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: ui.tint, alignItems: 'center', justifyContent: 'center' }}>
+      <View accessible={false} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.tintStrong, alignItems: 'center', justifyContent: 'center' }}>
         <T v="bodyMedium" accessible={false}>{isTransfer ? '⇄' : (category[0] ?? '?').toUpperCase()}</T>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

@@ -4,7 +4,7 @@ import type { RatesStatus } from '../../../contracts/rates';
 import type { Services, UnconvertedBucket } from '../../../contracts/services';
 import { isSupportedCurrency } from '../../../domain/currency';
 import { useT } from '../../../i18n/react';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { ratesLabel } from './format';
 import { T } from './ui';
 
@@ -44,6 +44,7 @@ export function mergeRates(parts: readonly RatesSummary[]): RatesSummary {
  * and nothing is missing, so single-currency users never see it.
  */
 export function RatesStatusLabel({ rates, reportingCurrency }: { rates: RatesSummary; reportingCurrency?: string }) {
+  const { colors } = useTheme();
   const t = useT();
   if (rates.ratesStatus === 'fresh' && rates.oldestRateDate === null && rates.unconverted.count === 0) return null;
   const label = ratesLabel(rates.ratesStatus, rates.oldestRateDate);
@@ -61,6 +62,7 @@ export function RatesStatusLabel({ rates, reportingCurrency }: { rates: RatesSum
 
 /** Lists currencies that have no rate. These amounts are left out of the totals, never counted as zero. */
 export function UnconvertedNote({ unconverted }: { unconverted: UnconvertedBucket }) {
+  const { colors } = useTheme();
   const t = useT();
   if (unconverted.count === 0) return null;
   const text = t('shared.unconverted', { count: unconverted.count, currencies: unconverted.currencies.join(', ') });

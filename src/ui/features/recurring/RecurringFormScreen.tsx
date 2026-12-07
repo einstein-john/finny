@@ -6,8 +6,8 @@ import type {
 } from '../../../contracts/services';
 import { enabledCurrencies } from '../../../domain/currency';
 import { useT } from '../../../i18n/react';
-import { ActionRow, AppText, Button, Row, Screen, SelectField, Sheet, SheetOptions, TextField, palette } from '../../components';
-import { colors } from '../../theme';
+import { ActionRow, AppText, Button, Row, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { minorToLocaleInput, todayISO, uiLocale } from '../shared/format';
@@ -25,6 +25,7 @@ type SheetKind = 'frequency' | 'account' | 'toAccount' | 'currency' | 'category'
 const FREQUENCIES: readonly RecurrenceFrequency[] = ['daily', 'weekly', 'monthly', 'yearly'];
 
 export function RecurringFormScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -345,7 +346,7 @@ export function RecurringFormScreen() {
             title={t('recurring.form.autoPost')}
             trailing={
               <Switch
-                value={autoPost} onValueChange={setAutoPost} trackColor={{ true: colors.primary, false: palette.fieldBorder }}
+                value={autoPost} onValueChange={setAutoPost} trackColor={{ true: colors.primary, false: colors.fieldBorder }}
                 accessibilityLabel={t('recurring.form.autoPost')} accessibilityState={{ checked: autoPost }}
               />
             }

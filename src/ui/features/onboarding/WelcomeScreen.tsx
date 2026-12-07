@@ -2,20 +2,22 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { AppText, Button, FinnyLogo, Screen, palette } from '../../components';
+import { AppText, Button, FinnyLogo, Screen } from '../../components';
+import { useTheme } from '../../theme';
 
 function Bubble({ text, side }: { text: string; side: 'me' | 'finny' }) {
+  const { colors } = useTheme();
   const me = side === 'me';
   return (
     <View
       style={{
         alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: me ? '80%' : '86%',
-        backgroundColor: me ? palette.accent : palette.bubble,
+        backgroundColor: me ? colors.accent : colors.bubble,
         paddingVertical: 12, paddingHorizontal: 16,
         borderRadius: 18, borderBottomRightRadius: me ? 4 : 18, borderBottomLeftRadius: me ? 18 : 4,
       }}
     >
-      <AppText tone={me ? 'ink' : 'onDark'} style={{ fontSize: 15, fontWeight: me ? '500' : '400' }}>{text}</AppText>
+      <AppText tone={me ? 'onAccent' : 'onDark'} style={{ fontSize: 15, fontWeight: me ? '500' : '400' }}>{text}</AppText>
     </View>
   );
 }

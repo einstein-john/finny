@@ -4,6 +4,7 @@ const settings = {
   'settings.section.currency': 'Moneda y tipos de cambio',
   'settings.section.recurring': 'Recurrentes',
   'settings.section.language': 'Idioma',
+  'settings.section.appearance': 'Apariencia',
   'settings.section.general': 'General',
   'settings.section.backup': 'Copia y exportación',
   'settings.section.localAi': 'IA local (chat)',
@@ -39,6 +40,12 @@ const settings = {
   'settings.about.name': 'Finny',
   'settings.about.version': 'Versión {version}',
   'settings.about.hint': 'Tus datos se quedan en este dispositivo salvo que actives la sincronización.',
+  'settings.appearance.title': 'Apariencia',
+  'settings.appearance.system': 'Igual que el sistema',
+  'settings.appearance.light': 'Claro',
+  'settings.appearance.dark': 'Oscuro',
+  'settings.appearance.hint': '«Igual que el sistema» sigue tu dispositivo. Se aplica al instante.',
+  'settings.appearance.error': 'No se pudo guardar tu elección. La apariencia cambió por ahora, pero puede restablecerse al reabrir Finny.',
 } as const;
 
 export default settings;

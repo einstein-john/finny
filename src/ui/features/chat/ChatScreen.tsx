@@ -7,13 +7,13 @@ import { createKeywordEngine, EXAMPLE_PHRASES } from '../../../chat/keywordEngin
 import { uuidv4 } from '../../../domain/ids';
 import type { TranslateFn } from '../../../i18n';
 import { useT } from '../../../i18n/react';
-import { colors, fonts } from '../../theme';
+import { fonts, useTheme } from '../../theme';
 import { useChatEngine } from '../../providers/RuntimeProvider';
 import { TransactionRow, useBaseData } from '../shared/base';
 import { hasFeature, track, useServices } from '../shared/deps';
 import { minorToInput, monthStartOf, shortDate, signedMoney, money, todayISO } from '../shared/format';
 import { notifyDataChanged } from '../shared/refresh';
-import { Btn, Card, Chip, EmptyState, ErrorNotice, Glyph, Header, Page, T, ui } from '../shared/ui';
+import { Btn, Card, Chip, EmptyState, ErrorNotice, Glyph, Header, Page, T } from '../shared/ui';
 import { DuplicateSheet } from '../transactions/DuplicateSheet';
 import { executeRead, executeWrite, lastTransaction } from './chatTools';
 import { asAsyncEngine, decideTurn, type EngineInfo } from './decide';
@@ -42,6 +42,7 @@ type Draft = Extract<Msg, { role: 'draft' }>;
 const keywordEngine = asAsyncEngine(createKeywordEngine());
 
 export function ChatScreen() {
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -253,9 +254,9 @@ export function ChatScreen() {
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
           <TextInput
-            accessibilityLabel={t('chat.input.a11y')} placeholder={t('chat.input.placeholder', { example: EXAMPLE_PHRASES[0] })} placeholderTextColor={ui.mutedText}
+            accessibilityLabel={t('chat.input.a11y')} placeholder={t('chat.input.placeholder', { example: EXAMPLE_PHRASES[0] })} placeholderTextColor={colors.textMuted} keyboardAppearance={scheme}
             value={input} onChangeText={setInput} onSubmitEditing={() => submit(input)} returnKeyType="send"
-            style={{ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: ui.fieldBorder, paddingHorizontal: 16, fontSize: 16, color: colors.ink, fontFamily: fonts.body }}
+            style={{ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.fieldBorder, paddingHorizontal: 16, fontSize: 16, color: colors.ink, fontFamily: fonts.body }}
           />
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('chat.send')} accessibilityState={{ disabled: !input.trim() || !ctx || thinking }}
@@ -284,6 +285,7 @@ function Bubble({
   onEdit: (d: Draft) => void; onUndo: (d: Draft) => void;
   onOpenTx: (id: string) => void;
 }) {
+  const { colors } = useTheme();
   const t = useT();
   if (m.role === 'user') {
     return (
@@ -295,7 +297,7 @@ function Bubble({
   if (m.role === 'bot') {
     return (
       <View style={{ alignSelf: 'flex-start', maxWidth: '92%', gap: 8 }}>
-        <View style={{ backgroundColor: ui.card, borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 10, gap: 6 }}>
+        <View style={{ backgroundColor: colors.cardBg, borderRadius: 18, borderBottomLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 10, gap: 6 }}>
           <T accessibilityLabel={t('chat.bot.a11y', { text: m.text })}>{m.text}</T>
           {m.budgetLine ? <T v="small">{m.budgetLine}</T> : null}
           {m.txs && base ? m.txs.map((tx) => <TransactionRow key={tx.id} tx={tx} base={base} onPress={() => onOpenTx(tx.id)} />) : null}
@@ -358,6 +360,7 @@ function DraftCard({ m, base, onConfirm, onDiscard, onEdit, onUndo }: {
   m: Draft; base: ReturnType<typeof useBaseData>['data'];
   onConfirm: (d: Draft) => void; onDiscard: (d: Draft) => void; onEdit: (d: Draft) => void; onUndo: (d: Draft) => void;
 }) {
+  const { colors } = useTheme();
   const t = useT();
   const { title, rows } = rowsFor(m, base, t);
   const proposed = m.status === 'proposed';
@@ -368,7 +371,7 @@ function DraftCard({ m, base, onConfirm, onDiscard, onEdit, onUndo }: {
       <Card style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T v="bodyMedium" accessibilityRole="header">{title}</T>
-          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: ui.fieldBorder, paddingHorizontal: 8, paddingVertical: 2 }}><T v="small">{statusWord}</T></View>
+          <View style={{ borderRadius: 10, borderWidth: 1, borderColor: colors.fieldBorder, paddingHorizontal: 8, paddingVertical: 2 }}><T v="small">{statusWord}</T></View>
         </View>
         {rows.map(([k, v]) => (
           <View key={k} accessible accessibilityLabel={t('chat.draft.row.a11y', { label: k, value: v })} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 28 }}>

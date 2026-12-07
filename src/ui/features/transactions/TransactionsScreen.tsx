@@ -3,14 +3,14 @@ import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-nati
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { Transaction } from '../../../contracts/services';
 import { useT } from '../../../i18n/react';
-import { colors, fonts } from '../../theme';
+import { fonts, useTheme } from '../../theme';
 import { BaseData, TransactionRow, useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
 import { dayHeader, todayISO } from '../shared/format';
 import { useDataVersion } from '../shared/refresh';
 import { UndoSnackbar } from '../shared/undo';
 import { ActionRow } from '../../components';
-import { Btn, Chip, EmptyState, ErrorNotice, Glyph, Header, IconButton, Page, Skeleton, T, ui } from '../shared/ui';
+import { Btn, Chip, EmptyState, ErrorNotice, Glyph, Header, IconButton, Page, Skeleton, T } from '../shared/ui';
 import { FilterSheet } from './FilterSheet';
 import { DEFAULT_FILTERS, hasActiveFilters, ListFilters, rangeLabel, toServiceFilter } from './filters';
 
@@ -35,6 +35,7 @@ export function groupByDay(items: Transaction[], today: string): Row[] {
 }
 
 export function TransactionsScreen() {
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -116,12 +117,12 @@ export function TransactionsScreen() {
         <>
           <View style={{ paddingHorizontal: 20, gap: 10, paddingBottom: 8 }}>
             <View style={{ justifyContent: 'center' }}>
-              <View pointerEvents="none" style={{ position: 'absolute', start: 16, zIndex: 1 }}><Glyph size={18} color={ui.mutedText}>{'⌕'}</Glyph></View>
+              <View pointerEvents="none" style={{ position: 'absolute', start: 16, zIndex: 1 }}><Glyph size={18} color={colors.textMuted}>{'⌕'}</Glyph></View>
               <TextInput
-                accessibilityLabel={t('transactions.search.label')} placeholder={t('transactions.search.placeholder')} placeholderTextColor={ui.mutedText}
+                accessibilityLabel={t('transactions.search.label')} placeholder={t('transactions.search.placeholder')} placeholderTextColor={colors.textMuted} keyboardAppearance={scheme}
                 value={searchText} onChangeText={setSearchText} returnKeyType="search" autoCorrect={false}
                 style={{
-                  height: 48, borderRadius: 12, borderWidth: 1, borderColor: ui.fieldBorder, paddingStart: 44, paddingEnd: 16,
+                  height: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.fieldBorder, paddingStart: 44, paddingEnd: 16,
                   fontSize: 16, color: colors.ink, fontFamily: fonts.body,
                 }}
               />
@@ -145,7 +146,7 @@ export function TransactionsScreen() {
               keyExtractor={(r) => r.key}
               contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 96 }}
               onEndReached={loadMore} onEndReachedThreshold={0.5}
-              refreshControl={<RefreshControl refreshing={false} onRefresh={loadFirst} />}
+              refreshControl={<RefreshControl refreshing={false} onRefresh={loadFirst} tintColor={colors.primary} colors={[colors.primary]} progressBackgroundColor={colors.surface} />}
               renderItem={({ item }) => item.type === 'header'
                 ? <T v="label" accessibilityRole="header" style={{ marginTop: 12, marginBottom: 4 }}>{item.label}</T>
                 : base ? <TransactionRow tx={item.tx} base={base} onPress={() => router.push(`/transaction/${item.tx.id}`)} /> : null}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Text, type TextProps, type TextStyle } from 'react-native';
-import { colors, fonts } from '../theme';
-import { palette } from './palette';
+import { fonts, useTheme, type ThemeColors } from '../theme';
 
 export type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'bodyStrong' | 'label' | 'caption' | 'overline' | 'button';
 
@@ -20,19 +19,25 @@ const variants: Record<TextVariant, TextStyle> = {
 export interface AppTextProps extends TextProps {
   variant?: TextVariant;
   /** 'ink' (default) | 'muted' | custom colour string. */
-  tone?: 'ink' | 'muted' | 'danger' | 'primary' | 'onDark' | 'onDarkMuted';
+  tone?: 'ink' | 'muted' | 'danger' | 'primary' | 'onDark' | 'onDarkMuted' | 'onAccent' | 'onPrimary';
   align?: TextStyle['textAlign'];
 }
 
-const toneColor: Record<NonNullable<AppTextProps['tone']>, string> = {
-  ink: colors.ink,
-  muted: palette.textMuted,
-  danger: colors.danger,
-  primary: colors.primaryDark,
-  onDark: '#FFFFFF',
-  onDarkMuted: palette.deepMuted,
-};
+/** `onDark*` tones are for the fixed brand-green areas; `onPrimary` is for filled primary/danger buttons. */
+export function toneColor(tone: NonNullable<AppTextProps['tone']>, c: ThemeColors): string {
+  switch (tone) {
+    case 'ink': return c.ink;
+    case 'muted': return c.textMuted;
+    case 'danger': return c.danger;
+    case 'primary': return c.primaryDark;
+    case 'onDark': return c.onDark;
+    case 'onDarkMuted': return c.deepMuted;
+    case 'onAccent': return c.onAccent;
+    case 'onPrimary': return c.onPrimary;
+  }
+}
 
 export function AppText({ variant = 'body', tone = 'ink', align, style, ...rest }: AppTextProps) {
-  return <Text {...rest} style={[variants[variant], { color: toneColor[tone] }, align ? { textAlign: align } : null, style]} />;
+  const { colors } = useTheme();
+  return <Text {...rest} style={[variants[variant], { color: toneColor(tone, colors) }, align ? { textAlign: align } : null, style]} />;
 }

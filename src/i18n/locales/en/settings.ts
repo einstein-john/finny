@@ -4,6 +4,7 @@ const settings = {
   'settings.section.currency': 'Currency and rates',
   'settings.section.recurring': 'Recurring',
   'settings.section.language': 'Language',
+  'settings.section.appearance': 'Appearance',
   'settings.section.general': 'General',
   'settings.section.backup': 'Backup and export',
   'settings.section.localAi': 'Local AI (chat)',
@@ -39,6 +40,12 @@ const settings = {
   'settings.about.name': 'Finny',
   'settings.about.version': 'Version {version}',
   'settings.about.hint': 'Your data stays on this device unless you turn on sync.',
+  'settings.appearance.title': 'Appearance',
+  'settings.appearance.system': 'Match system',
+  'settings.appearance.light': 'Light',
+  'settings.appearance.dark': 'Dark',
+  'settings.appearance.hint': 'Match system follows your device. Applies right away.',
+  'settings.appearance.error': 'Couldn\'t save your choice. The appearance changed for now, but may reset when you reopen Finny.',
 } as const;
 
 export default settings;

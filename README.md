@@ -31,6 +31,7 @@ Track money the usual way, or just type *“spent 12 on lunch yesterday”*.
 | ☁️ **Accounts & sync** | Optional. Cloudflare Workers + D1 + Better Auth, version-based conflict detection with clock-skew correction. Local mode never touches the network |
 | 💾 **Export & backup** | JSON (AES-256-GCM, passphrase) and CSV (injection-safe); import with preview, merge or replace, all-or-nothing |
 | 🌍 **Languages** | English, Türkçe, Deutsch, Español, Français. Language is a per-device setting; number and date formats follow the device |
+| 🌗 **Dark mode** | Follows the system or a per-device Light / Dark choice in Settings. WCAG AA contrast is enforced by tests (ADR-019) |
 | 🔒 **Local lock** | Biometrics with a PIN fallback, rate-limited attempts, encrypted database |
 
 ## 🏗 Architecture

@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../../i18n/react';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { hasFeature, track } from '../shared/deps';
 import { todayISO } from '../shared/format';
@@ -15,6 +15,7 @@ import { getOcrEngine, startReceiptSession } from './session';
 
 /** Design: ReceiptScan. Capture only; OCR runs on this device and nothing is uploaded. */
 export function ReceiptScanScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -103,29 +104,29 @@ export function ReceiptScanScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B1410' }}>
+    <View style={{ flex: 1, backgroundColor: colors.cameraBg }}>
       <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
       <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
           <RoundButton label={t('receipts.scan.close')} glyph={'✕'} onPress={() => router.back()} />
           <RoundButton label={torch ? t('receipts.scan.flashOn') : t('receipts.scan.flashOff')} glyph={torch ? '⚡' : '☆'} selected={torch} onPress={() => setTorch((on) => !on)} />
         </View>
-        <View style={{ flex: 1, margin: 28, borderWidth: 3, borderColor: '#FFFFFF', borderRadius: 16, opacity: 0.9 }} accessible={false} importantForAccessibility="no-hide-descendants" />
+        <View style={{ flex: 1, margin: 28, borderWidth: 3, borderColor: colors.onDark, borderRadius: 16, opacity: 0.9 }} accessible={false} importantForAccessibility="no-hide-descendants" />
         <View style={{ paddingHorizontal: 20, gap: 12, alignItems: 'center' }}>
-          <T style={{ color: '#FFFFFF', textAlign: 'center' }}>{t('receipts.scan.hint')}</T>
-          {notice ? <T v="small" style={{ color: '#E2E8F0', textAlign: 'center' }}>{notice}</T> : null}
-          {error ? <T accessibilityRole="alert" style={{ color: '#FCA5A5', textAlign: 'center' }}>{error}</T> : null}
+          <T style={{ color: colors.onDark, textAlign: 'center' }}>{t('receipts.scan.hint')}</T>
+          {notice ? <T v="small" style={{ color: colors.cameraText, textAlign: 'center' }}>{notice}</T> : null}
+          {error ? <T accessibilityRole="alert" style={{ color: colors.cameraError, textAlign: 'center' }}>{error}</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch' }}>
             <RoundButton label={t('receipts.scan.gallery')} glyph={'▤'} onPress={pick} />
             <Pressable
               accessibilityRole="button" accessibilityLabel={t('receipts.scan.takePhoto')} accessibilityState={{ busy }} onPress={take} disabled={busy}
-              style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}
+              style={{ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: colors.onDark, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}
             >
-              <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFFFFF' }} />
+              <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: colors.onDark }} />
             </Pressable>
             <RoundButton label={t('receipts.scan.manual')} glyph={'✎'} onPress={manual} />
           </View>
-          <T v="small" style={{ color: '#E2E8F0' }}>{busy ? t('receipts.scan.reading') : t('receipts.scan.footer')}</T>
+          <T v="small" style={{ color: colors.cameraText }}>{busy ? t('receipts.scan.reading') : t('receipts.scan.footer')}</T>
         </View>
       </View>
     </View>
@@ -133,12 +134,13 @@ export function ReceiptScanScreen() {
 }
 
 function RoundButton({ label, glyph, onPress, selected }: { label: string; glyph: string; onPress: () => void; selected?: boolean }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!selected }} onPress={onPress}
-      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: selected ? colors.primary : 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: selected ? colors.brandGreen : colors.cameraControl, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Glyph color="#FFFFFF">{glyph}</Glyph>
+      <Glyph color={colors.onDark}>{glyph}</Glyph>
     </Pressable>
   );
 }

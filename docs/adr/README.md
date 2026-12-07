@@ -17,6 +17,7 @@ When a digest and the Project ADR disagree, the Project ADR wins; fix the digest
 | [adr-010-enum-registry.md](./adr-010-enum-registry.md) | ADR-010 Enum registry | Simplified |
 | [adr-012-multi-currency.md](./adr-012-multi-currency.md) | ADR-012 Multi-currency | Yes (v2) |
 | [adr-014-sync-clock-skew-digest.md](./adr-014-sync-clock-skew-digest.md) | ADR-014 Sync clock skew | Yes (v2) |
+| [adr-019-dark-mode.md](./adr-019-dark-mode.md) | New (not in the Project) | Yes (theme tokens, user override) |
 | [implementation-status.md](./implementation-status.md) | All ADRs | Status map, deviations, open decisions |
 | [mvp-0001-scope-and-deviations.md](./mvp-0001-scope-and-deviations.md) | New | MVP scope, deviations |
 

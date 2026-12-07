@@ -4,11 +4,13 @@ import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
 import { ActionRow, AppText, Button, FinnyLogo, Icon, Screen } from '../../components';
 import { SETTING_KEYS, useLockGate, useSecurity, useServices } from '../../providers';
+import { useTheme } from '../../theme';
 import { useBiometricAvailable } from './useBiometricAvailable';
 
 export function LockScreen() {
   const router = useRouter();
   const t = useT();
+  const { colors } = useTheme();
   const { biometric } = useSecurity();
   const { unlock } = useLockGate();
   const services = useServices();
@@ -42,7 +44,7 @@ export function LockScreen() {
         <>
           {biometricOn ? (
             <ActionRow
-              primary={{ variant: 'accent', label: t('security.lock.unlockBiometric'), leading: <Icon name="fingerprint" size={20} />, onPress: tryBiometric }}
+              primary={{ variant: 'accent', label: t('security.lock.unlockBiometric'), leading: <Icon name="fingerprint" size={20} color={colors.onAccent} />, onPress: tryBiometric }}
               secondary={{ variant: 'secondary', label: t('security.lock.usePin'), onPress: () => router.push('/lock/enter-pin') }}
             />
           ) : <Button variant="accent" label={t('security.lock.usePin')} onPress={() => router.push('/lock/enter-pin')} />}

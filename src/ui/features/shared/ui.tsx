@@ -1,38 +1,33 @@
 import React, { ReactNode } from 'react';
 import {
-  ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, Text, TextInput,
+  Modal, Pressable, StyleProp, StyleSheet, Text, TextInput,
   TextInputProps, TextStyle, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../../i18n/react';
-import { colors, fonts, hit, radius } from '../../theme';
+import { fonts, hit, radius, useTheme, useThemedStyles, type ThemeColors } from '../../theme';
 import { Button as SharedButton, Icon, KeyboardAvoider, KeyboardScrollView, useKeyboardVisible, type IconName } from '../../components';
 import { footerBottomPadding, sheetBottomPadding } from '../../components/keyboard';
-
-/** Surface colours used by the design boards that are not in theme.ts (read-only theme). */
-export const ui = {
-  card: '#F7F9F7',
-  track: '#F1F4F1',
-  fieldBorder: '#7F9087',
-  mutedText: '#4A5A52',
-  tint: '#E8F3EC',
-} as const;
 
 type Variant = 'h1' | 'h2' | 'label' | 'body' | 'bodyMedium' | 'small' | 'caption' | 'amount' | 'display';
 const textVariants: Record<Variant, TextStyle> = {
   h1: { fontFamily: fonts.bodySemi, fontSize: 28, letterSpacing: -0.5 },
   h2: { fontFamily: fonts.bodySemi, fontSize: 20 },
-  label: { fontFamily: fonts.bodySemi, fontSize: 13, color: ui.mutedText },
+  label: { fontFamily: fonts.bodySemi, fontSize: 13 },
   body: { fontFamily: fonts.body, fontSize: 15 },
   bodyMedium: { fontFamily: fonts.bodyMedium, fontSize: 15 },
-  small: { fontFamily: fonts.body, fontSize: 13, color: ui.mutedText },
+  small: { fontFamily: fonts.body, fontSize: 13 },
   caption: { fontFamily: fonts.bodyMedium, fontSize: 13 },
   amount: { fontFamily: fonts.bodySemi, fontSize: 15 },
   display: { fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 },
 };
 
+/** Variants that default to the muted text colour instead of ink. */
+const MUTED_VARIANTS: ReadonlySet<Variant> = new Set<Variant>(['label', 'small']);
+
 export function T({ v = 'body', style, ...rest }: React.ComponentProps<typeof Text> & { v?: Variant }) {
-  return <Text {...rest} style={[{ color: colors.ink }, textVariants[v], style]} />;
+  const { colors } = useTheme();
+  return <Text {...rest} style={[{ color: MUTED_VARIANTS.has(v) ? colors.textMuted : colors.ink }, textVariants[v], style]} />;
 }
 
 /** Legacy text glyphs mapped to Lineicons names so existing call sites keep working; unmapped text is shown as-is. */
@@ -42,11 +37,13 @@ const GLYPH_ICONS: Record<string, IconName> = {
 };
 
 /** Icon for a legacy glyph character (decorative; always paired with a label for meaning). */
-export function Glyph({ children, size = 22, color = colors.ink }: { children: string; size?: number; color?: string }) {
+export function Glyph({ children, size = 22, color }: { children: string; size?: number; color?: string }) {
+  const { colors } = useTheme();
+  const tint = color ?? colors.ink;
   const name = GLYPH_ICONS[children];
-  if (name) return <Icon name={name} size={size} color={color} />;
+  if (name) return <Icon name={name} size={size} color={tint} />;
   return (
-    <Text accessible={false} importantForAccessibility="no" style={{ fontSize: size, color, lineHeight: size + 4, textAlign: 'center' }}>
+    <Text accessible={false} importantForAccessibility="no" style={{ fontSize: size, color: tint, lineHeight: size + 4, textAlign: 'center' }}>
       {children}
     </Text>
   );
@@ -60,8 +57,9 @@ export function Glyph({ children, size = 22, color = colors.ink }: { children: s
 export function Page({ children, scroll = false, footer, safeBottom = false }: { children: ReactNode; scroll?: boolean; footer?: ReactNode; safeBottom?: boolean }) {
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
+  const { colors } = useTheme();
   return (
-    <KeyboardAvoider style={{ backgroundColor: colors.surface, paddingTop: insets.top }}>
+    <KeyboardAvoider style={{ backgroundColor: colors.bg, paddingTop: insets.top }}>
       {scroll ? (
         <KeyboardScrollView contentContainerStyle={{ paddingBottom: 24 }}>{children}</KeyboardScrollView>
       ) : (
@@ -75,10 +73,12 @@ export function Page({ children, scroll = false, footer, safeBottom = false }: {
 }
 
 export function IconButton({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: ui.track }]}
+      style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: colors.chipBg }]}
     >
       <Glyph>{glyph}</Glyph>
     </Pressable>
@@ -87,6 +87,7 @@ export function IconButton({ label, glyph, onPress, disabled }: { label: string;
 
 /** Top bar. Back arrow on the left (when onBack given), title, optional right-hand action. */
 export function Header({ title, onBack, right, large }: { title: string; onBack?: () => void; right?: ReactNode; large?: boolean }) {
+  const s = useThemedStyles(makeStyles);
   const t = useT();
   return (
     <View style={s.header}>
@@ -104,6 +105,7 @@ export function Btn({
   title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger' | 'dangerQuiet' | 'ghost';
   disabled?: boolean; busy?: boolean; accessibilityLabel?: string; icon?: string;
 }) {
+  const { colors } = useTheme();
   const fg = kind === 'primary' || kind === 'danger' ? colors.onPrimary : colors.ink;
   return (
     <SharedButton
@@ -118,6 +120,8 @@ export function Btn({
 export function Chip({
   label, selected, onPress, accessibilityLabel,
 }: { label: string; selected?: boolean; onPress: () => void; accessibilityLabel?: string }) {
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
@@ -132,6 +136,8 @@ export function Chip({
 export function Segmented<K extends string>({
   options, value, onChange, label,
 }: { options: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={s.segmented}>
       {options.map((o) => {
@@ -154,11 +160,13 @@ export function Field({
   label, error, hint, warn, ...input
 }: { label: string; error?: string | null; hint?: string; warn?: string | null } & TextInputProps) {
   const t = useT();
+  const s = useThemedStyles(makeStyles);
+  const { colors, scheme } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
       <TextInput
-        accessibilityLabel={label} placeholderTextColor={ui.mutedText} {...input}
+        accessibilityLabel={label} placeholderTextColor={colors.textMuted} keyboardAppearance={scheme} {...input}
         style={[s.input, error ? { borderColor: colors.danger, borderWidth: 2 } : warn ? { borderColor: colors.warning, borderWidth: 2 } : null]}
       />
       {error ? (
@@ -178,6 +186,8 @@ export function SelectField<V extends string>({
   onSelect: (v: V) => void; selected: V | null; placeholder?: string;
 }) {
   const t = useT();
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const placeholderText = placeholder ?? t('shared.choose');
   const [open, setOpen] = React.useState(false);
   return (
@@ -187,7 +197,7 @@ export function SelectField<V extends string>({
         accessibilityRole="button" accessibilityLabel={t('shared.labelValue', { label, value: valueLabel ?? placeholderText })}
         onPress={() => setOpen(true)} style={[s.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
       >
-        <T style={{ fontSize: 16, color: valueLabel ? colors.ink : ui.mutedText }}>{valueLabel ?? placeholderText}</T>
+        <T style={{ fontSize: 16, color: valueLabel ? colors.ink : colors.textMuted }}>{valueLabel ?? placeholderText}</T>
         <Glyph size={16}>{'▾'}</Glyph>
       </Pressable>
       <OptionSheet
@@ -204,6 +214,7 @@ export function OptionSheet<V extends string>({
   visible: boolean; title: string; options: { value: V; label: string }[]; selected: V | null;
   onSelect: (v: V) => void; onClose: () => void;
 }) {
+  const s = useThemedStyles(makeStyles);
   return (
     <BottomSheet visible={visible} title={title} onClose={onClose}>
       <KeyboardScrollView style={{ maxHeight: 360, flexShrink: 1 }}>
@@ -227,6 +238,7 @@ export function BottomSheet({ visible, title, onClose, children, role = 'dialog'
 }) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const s = useThemedStyles(makeStyles);
   const keyboardVisible = useKeyboardVisible();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} accessibilityViewIsModal statusBarTranslucent>
@@ -244,11 +256,14 @@ export function BottomSheet({ visible, title, onClose, children, role = 'dialog'
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const s = useThemedStyles(makeStyles);
   return <View style={[s.card, style]}>{children}</View>;
 }
 
 /** Progress bar. The accessible label carries the value so it is never colour alone. */
 export function ProgressBar({ percent, label, over }: { percent: number; label: string; over?: boolean }) {
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const clamped = Math.max(0, Math.min(100, percent));
   return (
     <View
@@ -262,10 +277,11 @@ export function ProgressBar({ percent, label, over }: { percent: number; label: 
 }
 
 export function EmptyState({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  const { colors } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 12 }}>
       <T v="h2" accessibilityRole="header" style={{ textAlign: 'center' }}>{title}</T>
-      <T style={{ textAlign: 'center', color: ui.mutedText }}>{body}</T>
+      <T style={{ textAlign: 'center', color: colors.textMuted }}>{body}</T>
       <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 8 }}>{children}</View>
     </View>
   );
@@ -273,6 +289,7 @@ export function EmptyState({ title, body, children }: { title: string; body: str
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const t = useT();
+  const s = useThemedStyles(makeStyles);
   return (
     <View accessibilityRole="alert" style={[s.card, { margin: 20, gap: 10 }]}>
       <T v="bodyMedium">{t('shared.error.loadTitle')}</T>
@@ -286,16 +303,18 @@ export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: (
 export function Snackbar({ message, actionLabel, onAction, onDismiss }: {
   message: string; actionLabel?: string; onAction?: () => void; onDismiss: () => void;
 }) {
+  const s = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   React.useEffect(() => {
     const timer = setTimeout(onDismiss, 6000);
     return () => clearTimeout(timer);
   }, [message, onDismiss]);
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={s.snack}>
-      <T style={{ color: colors.surface, flex: 1 }}>{message}</T>
+      <T style={{ color: colors.onSnackbar, flex: 1 }}>{message}</T>
       {actionLabel ? (
         <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} style={{ minHeight: hit, minWidth: hit, justifyContent: 'center', paddingHorizontal: 8 }}>
-          <T v="bodyMedium" style={{ color: '#86EFAC', fontFamily: fonts.bodySemi }}>{actionLabel}</T>
+          <T v="bodyMedium" style={{ color: colors.snackbarAction, fontFamily: fonts.bodySemi }}>{actionLabel}</T>
         </Pressable>
       ) : null}
     </View>
@@ -303,10 +322,11 @@ export function Snackbar({ message, actionLabel, onAction, onDismiss }: {
 }
 
 export function Skeleton({ height = 60 }: { height?: number }) {
-  return <View accessible={false} style={{ height, borderRadius: radius.md, backgroundColor: ui.track, marginVertical: 4 }} />;
+  const { colors } = useTheme();
+  return <View accessible={false} style={{ height, borderRadius: radius.md, backgroundColor: colors.chipBg, marginVertical: 4 }} />;
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, minHeight: 56 },
   iconBtn: { width: hit, height: hit, borderRadius: hit / 2, alignItems: 'center', justifyContent: 'center' },
   btn: {
@@ -314,23 +334,23 @@ const s = StyleSheet.create({
     justifyContent: 'center', gap: 8, paddingHorizontal: 16,
   },
   chip: {
-    minHeight: hit, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: ui.fieldBorder,
+    minHeight: hit, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.fieldBorder,
     backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
   },
-  segmented: { flexDirection: 'row', backgroundColor: ui.track, borderRadius: radius.md, padding: 4, gap: 4 },
+  segmented: { flexDirection: 'row', backgroundColor: colors.chipBg, borderRadius: radius.md, padding: 4, gap: 4 },
   segment: { flex: 1, minHeight: 44, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   input: {
-    minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: ui.fieldBorder, backgroundColor: colors.surface,
+    minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.fieldBorder, backgroundColor: colors.surface,
     paddingHorizontal: 16, fontSize: 16, color: colors.ink, fontFamily: fonts.body,
   },
   optionRow: { minHeight: hit + 4, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  scrim: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)' },
+  scrim: { flex: 1, backgroundColor: colors.scrim },
   sheet: { backgroundColor: colors.surface, borderTopStartRadius: 24, borderTopEndRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 12 },
-  card: { backgroundColor: ui.card, borderRadius: radius.lg, padding: 16 },
-  track: { height: 12, borderRadius: 6, backgroundColor: ui.track, overflow: 'hidden' },
+  card: { backgroundColor: colors.cardBg, borderRadius: radius.lg, padding: 16 },
+  track: { height: 12, borderRadius: 6, backgroundColor: colors.chipBg, overflow: 'hidden' },
   snack: {
-    position: 'absolute', start: 16, end: 16, bottom: 16, backgroundColor: colors.ink, borderRadius: radius.md,
+    position: 'absolute', start: 16, end: 16, bottom: 16, backgroundColor: colors.snackbar, borderRadius: radius.md,
     paddingStart: 16, paddingEnd: 4, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8,
   },
 });

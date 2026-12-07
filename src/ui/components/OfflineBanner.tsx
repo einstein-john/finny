@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NetInfo from '@react-native-community/netinfo';
 import { useT } from '../../i18n/react';
 import { AppText } from './AppText';
-import { palette } from './palette';
+import { useTheme } from '../theme';
 
 /** Shown only while the device is offline. Copy must not promise that sync is happening (sync is not built yet). */
 export function OfflineBanner() {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const t = useT();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -23,7 +24,7 @@ export function OfflineBanner() {
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={{ backgroundColor: palette.chipBg, paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: palette.divider }}
+      style={{ backgroundColor: colors.chipBg, paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.divider }}
     >
       <AppText variant="caption" align="center">{t('components.offline.banner')}</AppText>
     </View>

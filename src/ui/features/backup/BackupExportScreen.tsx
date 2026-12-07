@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActionRow, AppText, Button, Card, Divider, Row, Screen, Sheet, TextField } from '../../components';
-import { colors } from '../../theme';
-import { palette } from '../../components/palette';
+import { useTheme } from '../../theme';
 import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import { useBackup } from '../../providers';
@@ -18,6 +17,7 @@ const STRENGTH_KEY: Record<PassphraseStrength, MessageKey> = {
 type Pending = null | 'json_plain' | 'csv_transactions' | 'csv_accounts';
 
 export function BackupExportScreen() {
+  const { colors } = useTheme();
   const t = useT();
   const router = useRouter();
   const backup = useBackup();
@@ -77,7 +77,7 @@ export function BackupExportScreen() {
         <Row
           title={t('backup.plain.toggle')}
           subtitle={t('backup.plain.toggle.hint')}
-          trailing={<Switch value={plain} onValueChange={setPlain} trackColor={{ true: colors.danger, false: palette.fieldBorder }}
+          trailing={<Switch value={plain} onValueChange={setPlain} trackColor={{ true: colors.danger, false: colors.fieldBorder }}
             accessibilityLabel={t('backup.plain.toggle')} accessibilityState={{ checked: plain }} />}
         />
       </Card>

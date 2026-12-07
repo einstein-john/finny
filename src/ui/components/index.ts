@@ -9,5 +9,4 @@ export { Row, type RowProps } from './Row';
 export { Screen, type ScreenProps } from './Screen';
 export { Sheet, SheetOptions, type SheetOption, type SheetProps } from './Sheet';
 export { TextField, SelectField, type TextFieldProps } from './TextField';
-export { palette } from './palette';
 export { FinnyLogo } from './FinnyLogo';

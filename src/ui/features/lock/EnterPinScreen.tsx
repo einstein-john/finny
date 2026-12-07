@@ -7,7 +7,7 @@ import { PIN_LENGTH } from '../../../security';
 import { SETTING_KEYS, useLockGate, useSecurity, useServices } from '../../providers';
 import { PinDots, PinPad } from './PinPad';
 import { useBiometricAvailable } from './useBiometricAvailable';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -17,6 +17,7 @@ function formatCountdown(ms: number): string {
 }
 
 export function EnterPinScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const { pin, biometric } = useSecurity();

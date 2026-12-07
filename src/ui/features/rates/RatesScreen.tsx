@@ -7,7 +7,7 @@ import { formatDate } from '../../../i18n/format';
 import { useT } from '../../../i18n/react';
 import { getRatesStatus } from '../../../services/ratesService';
 import { AppText, Button, Card, Divider, Screen, SelectField, Sheet, SheetOptions, TextField } from '../../components';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useServices } from '../shared/deps';
 import { notifyDataChanged, useFocusData } from '../shared/refresh';
 import { Segmented } from '../shared/ui';
@@ -31,6 +31,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const fmtDate = (iso: string) => formatDate(iso, getDeviceLocaleTag());
 
 export function RatesScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();

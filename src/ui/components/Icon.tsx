@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from 'react';
 import { View, type ViewStyle, type StyleProp } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { resolveIconData, type IconName } from './iconLookup';
 import { buildIconXml, DEFAULT_STROKE_WIDTH } from './iconXml';
 
@@ -20,10 +20,12 @@ export interface IconProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const Icon = memo(function Icon({ name, size = 20, color = colors.ink, strokeWidth = DEFAULT_STROKE_WIDTH, style }: IconProps) {
+export const Icon = memo(function Icon({ name, size = 20, color, strokeWidth = DEFAULT_STROKE_WIDTH, style }: IconProps) {
   // Unknown names (e.g. old data codes cast to IconName) fall back to 'other'.
+  const { colors } = useTheme();
   const data = resolveIconData(name);
-  const xml = useMemo(() => buildIconXml(data, color, strokeWidth), [data, color, strokeWidth]);
+  const resolved = color ?? colors.ink;
+  const xml = useMemo(() => buildIconXml(data, resolved, strokeWidth), [data, resolved, strokeWidth]);
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={[{ width: size, height: size }, style]}>
       <SvgXml xml={xml} width={size} height={size} />

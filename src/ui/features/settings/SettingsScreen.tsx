@@ -2,14 +2,15 @@ import React, { useCallback, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { AppText, Card, Divider, Icon, Row, Screen, Sheet, SheetOptions, palette } from '../../components';
-import { colors } from '../../theme';
+import { AppText, Card, Divider, Icon, Row, Screen, Sheet, SheetOptions } from '../../components';
+import { useTheme } from '../../theme';
 import { SETTING_KEYS, useSecurity, useServices } from '../../providers';
 import { CURRENCY_EXPONENTS } from '../../../domain/currency';
 import { useBiometricAvailable } from '../lock/useBiometricAvailable';
 import { useT } from '../../../i18n/react';
 import { useLlm } from '../../providers';
 import { useSyncStatus } from '../account/useSyncStatus';
+import { AppearanceSettingsRow } from '../appearance';
 import { LanguageSettingsRow } from '../language';
 import { RatesSettingsRow } from '../rates';
 import { RecurringSettingsRow } from '../recurring';
@@ -31,6 +32,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function SwitchRow({ title, subtitle, value, onChange, disabled }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const { colors } = useTheme();
   return (
     <Row
       title={title}
@@ -40,7 +42,7 @@ function SwitchRow({ title, subtitle, value, onChange, disabled }: { title: stri
           value={value}
           onValueChange={onChange}
           disabled={disabled}
-          trackColor={{ true: colors.primary, false: palette.fieldBorder }}
+          trackColor={{ true: colors.primary, false: colors.fieldBorder }}
           accessibilityLabel={title}
           accessibilityState={{ checked: value, disabled: !!disabled }}
         />
@@ -50,6 +52,7 @@ function SwitchRow({ title, subtitle, value, onChange, disabled }: { title: stri
 }
 
 export function SettingsScreen() {
+  const { colors } = useTheme();
   const t = useT();
   const router = useRouter();
   const llm = useLlm();
@@ -100,12 +103,12 @@ export function SettingsScreen() {
   return (
     <Screen title={t('settings.title')} scroll noBottomInset>
       <Section title={t('settings.section.account')}>
-        <Row leading={<Icon name="account" size={22} color={palette.deep} />} title={t('settings.account.row')} value={accountValue} onPress={() => router.push('/account')}
+        <Row leading={<Icon name="account" size={22} color={colors.icon} />} title={t('settings.account.row')} value={accountValue} onPress={() => router.push('/account')}
           accessibilityLabel={`${t('settings.account.row')}${accountValue ? `, ${accountValue}` : ''}`} />
       </Section>
 
       <Section title={t('settings.section.currency')}>
-        <Row leading={<Icon name="cash" size={22} color={palette.deep} />} title={t('settings.defaultCurrency')} value={currency} onPress={() => setSheet('currency')} accessibilityLabel={`${t('settings.defaultCurrency')}, ${currency}`} />
+        <Row leading={<Icon name="cash" size={22} color={colors.icon} />} title={t('settings.defaultCurrency')} value={currency} onPress={() => setSheet('currency')} accessibilityLabel={`${t('settings.defaultCurrency')}, ${currency}`} />
         <Divider />
         <RatesSettingsRow />
       </Section>
@@ -118,26 +121,30 @@ export function SettingsScreen() {
         <LanguageSettingsRow />
       </Section>
 
+      <Section title={t('settings.section.appearance')}>
+        <AppearanceSettingsRow />
+      </Section>
+
       <Section title={t('settings.section.general')}>
-        <Row leading={<Icon name="savings" size={22} color={palette.deep} />} title={t('settings.defaultAccount')} subtitle={defaultAccount?.name ?? t('settings.none')} onPress={() => setSheet('account')} disabled={accounts.length === 0}
+        <Row leading={<Icon name="savings" size={22} color={colors.icon} />} title={t('settings.defaultAccount')} subtitle={defaultAccount?.name ?? t('settings.none')} onPress={() => setSheet('account')} disabled={accounts.length === 0}
           accessibilityLabel={`${t('settings.defaultAccount')}, ${defaultAccount?.name ?? t('settings.none')}`} />
         <Divider />
-        <Row leading={<Icon name="tag" size={22} color={palette.deep} />} title={t('settings.categories')} onPress={() => router.push('/categories')} />
+        <Row leading={<Icon name="tag" size={22} color={colors.icon} />} title={t('settings.categories')} onPress={() => router.push('/categories')} />
         <Divider />
-        <Row leading={<Icon name="bank" size={22} color={palette.deep} />} title={t('settings.accounts')} onPress={() => router.push('/accounts')} />
+        <Row leading={<Icon name="bank" size={22} color={colors.icon} />} title={t('settings.accounts')} onPress={() => router.push('/accounts')} />
       </Section>
 
       <Section title={t('settings.section.backup')}>
-        <Row leading={<Icon name="backup" size={22} color={palette.deep} />} title={t('settings.backup.row')} subtitle={t('settings.backup.hint')} onPress={() => router.push('/backup')} />
+        <Row leading={<Icon name="backup" size={22} color={colors.icon} />} title={t('settings.backup.row')} subtitle={t('settings.backup.hint')} onPress={() => router.push('/backup')} />
       </Section>
 
       <Section title={t('settings.section.localAi')}>
-        <Row leading={<Icon name="localAi" size={22} color={palette.deep} />} title={t('settings.localAi.row')} subtitle={t('settings.localAi.hint')} value={llm.isEnabled() ? t('settings.on') : t('settings.off')}
+        <Row leading={<Icon name="localAi" size={22} color={colors.icon} />} title={t('settings.localAi.row')} subtitle={t('settings.localAi.hint')} value={llm.isEnabled() ? t('settings.on') : t('settings.off')}
           onPress={() => router.push('/local-ai')} accessibilityLabel={`${t('settings.localAi.row')}, ${llm.isEnabled() ? t('settings.on') : t('settings.off')}`} />
       </Section>
 
       <Section title={t('settings.section.security')}>
-        <Row leading={<Icon name="lock" size={22} color={palette.deep} />} title={t('settings.lock.type')} value={lockLabel} subtitle={t('settings.lock.hint')} />
+        <Row leading={<Icon name="lock" size={22} color={colors.icon} />} title={t('settings.lock.type')} value={lockLabel} subtitle={t('settings.lock.hint')} />
         <Divider />
         <SwitchRow
           title={t('settings.biometric.title')}

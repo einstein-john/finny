@@ -6,7 +6,7 @@ import type { Transaction } from '../../../contracts/services';
 import { isValidDate } from '../../../domain/dates';
 import { uuidv5 } from '../../../domain/ids';
 import { sumMinor } from '../../../domain/money';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
 import { minorToInput, money, todayISO } from '../shared/format';
@@ -21,6 +21,7 @@ const LOW_CONFIDENCE = 0.7;
 
 /** Design: ReceiptReview. Editable fields; the transaction is created ONLY when the user taps Save. */
 export function ReceiptReviewScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();

@@ -2,12 +2,11 @@ import React from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../../i18n/react';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
 import { KeyboardAvoider, KeyboardScrollView, useKeyboardVisible } from './KeyboardAware';
 import { footerBottomPadding } from './keyboard';
-import { palette } from './palette';
 
 export interface ScreenProps {
   children: React.ReactNode;
@@ -30,6 +29,7 @@ export interface ScreenProps {
 
 export function Screen({ children, title, navTitle, onBack, action, footer, scroll = false, tone = 'light', noBottomInset, contentStyle }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const t = useT();
   const keyboardVisible = useKeyboardVisible();
   const dark = tone === 'dark';
@@ -41,7 +41,7 @@ export function Screen({ children, title, navTitle, onBack, action, footer, scro
     <View style={[{ flex: 1, paddingHorizontal: 20, paddingTop: 8 }, contentStyle]}>{children}</View>
   );
   return (
-    <KeyboardAvoider style={{ backgroundColor: dark ? palette.deep : '#FFFFFF', paddingTop: insets.top }}>
+    <KeyboardAvoider style={{ backgroundColor: dark ? colors.deep : colors.bg, paddingTop: insets.top }}>
       {navTitle !== undefined || onBack ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 4, minHeight: 56, gap: 8 }}>
           {onBack ? (

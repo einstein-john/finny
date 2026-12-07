@@ -1,9 +1,8 @@
 import React from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, fonts, radius } from '../theme';
+import { fonts, radius, useTheme } from '../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { palette } from './palette';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
@@ -12,20 +11,22 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 }
 
 export function TextField({ label, error, hint, ...input }: TextFieldProps) {
+  const { colors, scheme } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <AppText variant="label">{label}</AppText>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor={palette.textMuted}
+        placeholderTextColor={colors.textMuted}
+        keyboardAppearance={scheme}
         {...input}
         style={{
           height: 52,
           paddingHorizontal: 16,
           borderRadius: radius.md,
           borderWidth: error ? 2 : 1,
-          borderColor: error ? colors.danger : palette.fieldBorder,
-          backgroundColor: '#FFFFFF',
+          borderColor: error ? colors.danger : colors.fieldBorder,
+          backgroundColor: colors.surface,
           fontFamily: fonts.body,
           fontSize: 16,
           color: colors.ink,
@@ -48,6 +49,7 @@ export function SelectField({ label, value, onPress, disabled }: { label: string
 }
 
 function PressableField({ label, value, onPress, disabled }: { label: string; value: string; onPress: () => void; disabled?: boolean }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -56,12 +58,12 @@ function PressableField({ label, value, onPress, disabled }: { label: string; va
       accessibilityLabel={`${label}: ${value}`}
       accessibilityState={{ disabled: !!disabled }}
       style={{
-        height: 52, paddingHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: palette.fieldBorder,
-        backgroundColor: disabled ? palette.chipBg : '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 10,
+        height: 52, paddingHorizontal: 16, borderRadius: radius.md, borderWidth: 1, borderColor: colors.fieldBorder,
+        backgroundColor: disabled ? colors.chipBg : colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10,
       }}
     >
       <AppText variant="body" style={{ flex: 1, fontSize: 16 }}>{value}</AppText>
-      <Icon name="down" size={18} color={palette.textMuted} />
+      <Icon name="down" size={18} color={colors.textMuted} />
     </Pressable>
   );
 }

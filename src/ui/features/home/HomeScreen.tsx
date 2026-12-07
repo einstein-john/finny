@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useT } from '../../../i18n/react';
-import { colors, fonts } from '../../theme';
+import { fonts, useTheme } from '../../theme';
 import { PendingRecurringBanner } from '../recurring';
 import { TransactionRow, useBaseData } from '../shared/base';
 import { useServices } from '../shared/deps';
@@ -14,6 +14,7 @@ import { ActionRow } from '../../components';
 import { Btn, Card, EmptyState, ErrorNotice, Header, Page, ProgressBar, Skeleton, T } from '../shared/ui';
 
 export function HomeScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
@@ -61,7 +62,7 @@ export function HomeScreen() {
           <Card style={{ gap: 10 }}>
             {data.overall ? (
               <>
-                <T v="caption" style={{ color: '#4A5A52' }}>
+                <T v="caption" style={{ color: colors.textMuted }}>
                   {t(data.overall.overBudget ? 'home.over.label' : 'home.remaining.label', { month: monthName(month) })}
                 </T>
                 <T
@@ -84,7 +85,7 @@ export function HomeScreen() {
               </>
             ) : (
               <>
-                <T v="caption" style={{ color: '#4A5A52' }}>{t('home.spentIn', { month: monthName(month) })}</T>
+                <T v="caption" style={{ color: colors.textMuted }}>{t('home.spentIn', { month: monthName(month) })}</T>
                 <T style={{ fontFamily: fonts.display, fontSize: 40, letterSpacing: -0.8 }}>{money(data.totals.expenseMinor, reporting)}</T>
                 <T v="small">{t('home.setBudget.hint')}</T>
                 <Btn title={t('home.setBudget.action')} kind="secondary" onPress={() => router.push('/budget/set')} />
@@ -97,11 +98,11 @@ export function HomeScreen() {
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
-              <T v="caption" style={{ color: '#4A5A52' }}>{t('home.income')}</T>
+              <T v="caption" style={{ color: colors.textMuted }}>{t('home.income')}</T>
               <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.incomeMinor, reporting)}</T>
             </Card>
             <Card style={{ flex: 1, gap: 6, padding: 14 }}>
-              <T v="caption" style={{ color: '#4A5A52' }}>{t('home.expenses')}</T>
+              <T v="caption" style={{ color: colors.textMuted }}>{t('home.expenses')}</T>
               <T style={{ fontFamily: fonts.bodySemi, fontSize: 20 }}>{money(data.totals.expenseMinor, reporting)}</T>
             </Card>
           </View>

@@ -5,7 +5,7 @@ import type { FlowKind, Transaction, TransactionKind, TransactionPatch } from '.
 import { enabledCurrencies } from '../../../domain/currency';
 import { isValidDate } from '../../../domain/dates';
 import { useT } from '../../../i18n/react';
-import { colors } from '../../theme';
+import { useTheme } from '../../theme';
 import { useBaseData } from '../shared/base';
 import { track, useServices } from '../shared/deps';
 import { longDate, minorToLocaleInput, plainToLocaleInput, shiftDays, todayISO, uiLocale } from '../shared/format';
@@ -27,6 +27,7 @@ type Errors = Partial<Record<AmountField | 'date' | 'account' | 'toAccount' | 'f
 
 /** Add (default) or edit (editId) a transaction or transfer. Design: AddTransaction, AddForeign, AddTransfer, DuplicateConfirm. */
 export function TransactionForm({ editId, prefill }: { editId?: string; prefill?: FormPrefill }) {
+  const { colors } = useTheme();
   const router = useRouter();
   const t = useT();
   const services = useServices();
