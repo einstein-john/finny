@@ -11,7 +11,7 @@ const ZERO_DECIMAL_CODES: ReadonlySet<string> = new Set(['JPY', 'KRW', 'VND', 'I
 
 const SYMBOL_CODES: ReadonlyMap<string, string> = new Map([
   ['€', 'EUR'], ['£', 'GBP'], ['₺', 'TRY'], ['₹', 'INR'], ['₩', 'KRW'], ['₽', 'RUB'], ['₫', 'VND'],
-  ['₪', 'ILS'], ['₴', 'UAH'], ['zł', 'PLN'], ['Kč', 'CZK'], ['R$', 'BRL'], ['A$', 'AUD'], ['C$', 'CAD'],
+  ['₪', 'ILS'], ['₴', 'UAH'], ['TL', 'TRY'], ['zł', 'PLN'], ['Kč', 'CZK'], ['R$', 'BRL'], ['A$', 'AUD'], ['C$', 'CAD'],
   ['NZ$', 'NZD'], ['HK$', 'HKD'], ['S$', 'SGD'],
 ]);
 
@@ -21,7 +21,7 @@ const AMBIGUOUS_SYMBOLS: ReadonlyMap<string, { codes: readonly string[]; fallbac
   ['¥', { codes: ['JPY', 'CNY'], fallback: null }],
 ]);
 
-const CURRENCY_TOKEN_RE = /NZ\$|HK\$|A\$|C\$|S\$|R\$|zł|Kč|[€£₺₹₩₽₫₪₴¥$]|\b[A-Z]{3}\b/g;
+const CURRENCY_TOKEN_RE = /NZ\$|HK\$|A\$|C\$|S\$|R\$|zł|Kč|\bTL\b|[€£₺₹₩₽₫₪₴¥$]|\b[A-Z]{3}\b/g;
 
 function resolveToken(token: string, defaultCurrency: string): string | null {
   const symbol = SYMBOL_CODES.get(token);

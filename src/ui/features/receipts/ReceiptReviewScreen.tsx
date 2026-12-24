@@ -145,9 +145,11 @@ export function ReceiptReviewScreen() {
             <Card style={{ gap: 4 }} >
               <T v="bodyMedium">{t('receipts.review.manualNotice.title')}</T>
               <T v="small">
-                {session.imageUri
-                  ? t('receipts.review.manualNotice.unreadable')
-                  : t('receipts.review.manualNotice.noPhoto')}
+                {!session.imageUri
+                  ? t('receipts.review.manualNotice.noPhoto')
+                  : session.engineId === 'stub'
+                    ? t('receipts.review.manualNotice.unreadable')
+                    : t('receipts.review.manualNotice.noText')}
               </T>
             </Card>
           ) : null}

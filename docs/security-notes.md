@@ -55,3 +55,10 @@ Out of scope: malware with root, compromised OS, shoulder-surfing, a user with t
 - **Balances can appear in the app switcher and screenshots.** No FLAG_SECURE or snapshot cover yet. Needs a native module (e.g. expo-screen-capture) and device testing.
 - **Server:** no account/data deletion endpoint, sign-out does not revoke the server session, tombstones are never purged (see `docs/server.md`).
 - **Fixed after the review:** Forgot-PIN now honours the biometrics setting; model ids and prompt names are sanitised; sync, server and backup findings are tracked in `docs/server.md` and the commit history.
+
+## Receipt OCR (`modules/finny-ocr`)
+- Images and recognised text are processed on the device. The module accepts only local `file:` (iOS) or
+  `file:`/`content:` (Android) URIs.
+- Android uses ML Kit, which sends Google performance and usage metrics (device and app information, latency),
+  not the input. ML Kit's terms require telling users; do this in the privacy notice and the Play data safety form
+  before release. See https://developers.google.com/ml-kit/android-data-disclosure.

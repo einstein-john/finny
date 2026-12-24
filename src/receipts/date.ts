@@ -3,6 +3,8 @@
  * Day/month order for ambiguous numeric dates follows the locale: en-US is month first, other locales day first.
  */
 
+import { foldLatin } from './fold';
+
 export interface ResolvedDate {
   readonly iso: string;
   /** True when the numbers also read as a valid date the other way round and the locale picked one. */
@@ -19,8 +21,8 @@ type MonthTable = Readonly<Record<string, number>>;
 
 const ISO_RE = /(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g;
 const NUMERIC_RE = /(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/g;
-const DAY_NAME_YEAR_RE = /(?<![A-Za-z\d])(\d{1,2})(?:st|nd|rd|th)?[ .-]+([A-Za-z]{3,9})\.?,?[ .-]+(\d{4}|\d{2})(?!\d)/g;
-const NAME_DAY_YEAR_RE = /(?<![A-Za-z\d])([A-Za-z]{3,9})\.?[ .-]+(\d{1,2})(?:st|nd|rd|th)?,?[ .-]+(\d{4}|\d{2})(?!\d)/g;
+const DAY_NAME_YEAR_RE = /(?<![A-Za-z\d])(\d{1,2})(?:st|nd|rd|th)?[ .-]+([A-Za-z]{3,10})\.?,?[ .-]+(\d{4}|\d{2})(?!\d)/g;
+const NAME_DAY_YEAR_RE = /(?<![A-Za-z\d])([A-Za-z]{3,10})\.?[ .-]+(\d{1,2})(?:st|nd|rd|th)?,?[ .-]+(\d{4}|\d{2})(?!\d)/g;
 
 const MIN_YEAR = 1990;
 const MAX_YEAR = 2099;
@@ -70,7 +72,8 @@ function unambiguous(iso: string | null): ResolvedDate | null {
 export function scanDates(line: string, locale: string, months: MonthTable): DateScan {
   const monthFirst = locale.replace('_', '-').toLowerCase().startsWith('en-us');
   const found: { offset: number; date: ResolvedDate }[] = [];
-  let masked = line;
+  // Accent folding keeps the length, so offsets still line up with the original text.
+  let masked = foldLatin(line);
 
   // A valid date span is replaced by spaces so later sweeps and amount parsing cannot re-read it.
   // Spaces keep offsets stable. A pattern that is not a real date (e.g. "Total 38.35") is left untouched.

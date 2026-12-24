@@ -2,7 +2,8 @@ import type { OcrLine, OcrResult, ParseContext, ReceiptDraft, ReceiptParser } fr
 import { AMOUNT_SOURCE, extractAmountTokens, fixOcrDigits, isMoney, toMinorUnits } from './amount';
 import { documentCurrency, findCurrencies, minorExponent, stripCurrencyTokens } from './currency';
 import { type ResolvedDate, scanDates } from './date';
-import { en } from './keywords/en';
+import { foldLatin } from './fold';
+import { ALL_KEYWORDS } from './keywords';
 
 /**
  * Heuristic receipt parser (ADR-003). Pure and deterministic: no I/O, no clock (uses ctx.today only).
@@ -12,7 +13,7 @@ import { en } from './keywords/en';
 type Strength = 'strong' | 'weak';
 type Item = ReceiptDraft['items'][number];
 
-const KEYWORDS = en;
+const KEYWORDS = ALL_KEYWORDS;
 const MERCHANT_SCAN_LINES = 5;
 
 const TIME_RE = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
@@ -49,7 +50,7 @@ const TOTAL_RES = KEYWORDS.totalTerms.map(({ term, strength }) => ({ re: compile
  * ("T0TAL" -> "total"). Amounts are always read from the original text, never from this form.
  */
 function keywordForm(text: string): string {
-  return text.toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'l');
+  return foldLatin(text).toLowerCase().replace(/0/g, 'o').replace(/[1|]/g, 'l');
 }
 
 function anyMatch(form: string, res: readonly RegExp[]): boolean {
@@ -261,7 +262,8 @@ function letterCount(text: string): number {
 
 /** One item row. A row with quantity and unit price must multiply out to its line total, or it is dropped. */
 function parseItemRow(text: string, exponent: number): Item | null {
-  const fixed = fixOcrDigits(text);
+  // Turkish receipts print prices as "*12,50".
+  const fixed = fixOcrDigits(text.replace(/\*(?=\d)/g, ' '));
   const qtyMatch = ROW_QTY_RE.exec(fixed);
   const match = qtyMatch ?? ROW_SIMPLE_RE.exec(fixed);
   if (match === null) return null;

@@ -11,6 +11,7 @@ const receipts = {
   'receipts.review.photo.a11y': 'Belegfoto ansehen',
   'receipts.review.manualNotice.title': 'Gib die Angaben selbst ein',
   'receipts.review.manualNotice.unreadable': 'Finny konnte auf diesem Foto keinen Text lesen. Zum Lesen von Belegen auf diesem Gerät ist ein Development-Build nötig, den diese Version noch nicht hat.',
+  'receipts.review.manualNotice.noText': 'Finny hat auf diesem Foto keinen Text gefunden. Versuche ein scharfes, gut beleuchtetes Foto des ganzen Belegs oder trage die Angaben selbst ein.',
   'receipts.review.manualNotice.noPhoto': 'Es wurde kein Foto gelesen. Trage die Belegdaten unten ein.',
   'receipts.field.merchant': 'Händler',
   'receipts.field.optional': 'Optional',

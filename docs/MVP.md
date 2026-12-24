@@ -6,7 +6,7 @@ Everything works with no network; data lives in an encrypted local SQLite databa
 ## What the MVP does
 - **Budget view like other apps:** home summary, transactions (filter, search, undo delete), categories, accounts, monthly budgets, summaries.
 - **Chat in keyword mode:** type "spent 12 on lunch yesterday"; the app proposes a draft; nothing is saved until you tap Confirm.
-- **Receipts:** capture a photo, parse merchant/date/total, review and correct, then save. On-device native OCR is **not** wired yet (see Limitations).
+- **Receipts:** capture a photo, parse merchant/date/total, review and correct, then save. On-device OCR (ML Kit / Apple Vision) is written but not yet built or tested on a device (see Limitations).
 - **Local lock:** biometric with PIN fallback, rate-limited attempts, forgot-PIN flow.
 - **Offline notice:** a banner says changes are saved on this device.
 
@@ -18,7 +18,7 @@ src/services/   business rules, one DB transaction per write (+ outbox row)
 src/db/         SqlDb port, migrations, seed, adapters (expo-sqlite+SQLCipher, better-sqlite3 for tests)
 src/domain/     money, currency, ids (UUIDv5), enum registry
 src/chat/       keyword engine (pure)
-src/receipts/   OcrEngine stub, heuristic parser (pure)
+src/receipts/   OCR adapter, row layout, heuristic parser (pure)
 src/security/   PIN hashing, lockout, DB key, lock controller, biometric adapter
 src/core/       hasFeature(), track() (consent off by default)
 src/contracts/  the interfaces every module codes against
@@ -55,7 +55,7 @@ Icons are the [Lineicons](https://lineicons.com) free set (Outlined variant, MIT
 
 ## Limitations and what is unverified
 - **Nothing has run on a device or emulator.** Unit tests and type-checks cover logic only. SQLCipher key setup, secure store, biometrics, camera, llama.rn and file sharing need a dev build on real hardware.
-- **No native OCR yet** (ADR-002 spike and a real-receipt benchmark are pending); the parser is tested on synthetic receipts only.
+- **Native OCR is untested** (`modules/finny-ocr` has not been compiled or run; the ADR-002 real-receipt benchmark is pending); the parser is tested on synthetic receipts only.
 - **Accounts:** the server has never been deployed and has no sign-up method enabled; the app shows 'Account creation is not available yet'.
 - **Local LLM:** the ADR-006 device spike has not been run; the feature is off and the model catalog is empty.
 - **Not built:** payments, receipt image sync, chat sync/E2EE, wallet capture, auto-backup, account deletion, replace-account import.
@@ -65,5 +65,5 @@ Icons are the [Lineicons](https://lineicons.com) free set (Outlined variant, MIT
 ## Next steps (suggested order)
 1. Dev build on a real Android phone and iPhone; verify SQLCipher, lock behaviour, backup file sharing.
 2. Choose the account sign-up method, deploy `server/` to Cloudflare, run the sync client against it.
-3. OCR spike with ~20 real receipts (ADR-002), then wire the native engine behind `OcrEngine`.
+3. Build on a device and run the OCR benchmark with ~20 real receipts (ADR-002).
 4. LLM device spike (`src/llm/spikeHarness.ts`), then add a verified model entry.

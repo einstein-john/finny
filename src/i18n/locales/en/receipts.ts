@@ -11,6 +11,7 @@ const receipts = {
   'receipts.review.photo.a11y': 'View receipt photo',
   'receipts.review.manualNotice.title': 'Enter the details yourself',
   'receipts.review.manualNotice.unreadable': 'Finny couldn’t read text from this photo. Reading receipts on this device needs a development build that this version doesn’t have yet.',
+  'receipts.review.manualNotice.noText': 'Finny couldn’t find any text in this photo. Try a sharp, well-lit photo of the whole receipt, or fill in the details yourself.',
   'receipts.review.manualNotice.noPhoto': 'No photo was read. Fill in the receipt details below.',
   'receipts.field.merchant': 'Merchant',
   'receipts.field.optional': 'Optional',

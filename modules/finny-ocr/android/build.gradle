@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.finnyocr'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.finnyocr"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // Bundled Latin model: works offline from first launch (no Play Services download).
+  implementation("com.google.mlkit:text-recognition:16.0.1")
+}

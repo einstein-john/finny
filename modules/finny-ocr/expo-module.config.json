@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FinnyOcrModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.finnyocr.FinnyOcrModule"]
+  }
+}

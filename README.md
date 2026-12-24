@@ -24,11 +24,11 @@ Track money the usual way, or just type *“spent 12 on lunch yesterday”*.
 |---|---|
 | 📒 **Regular budget view** | Home summary, transactions (filter, search, undo delete), categories, accounts, monthly budgets, summaries |
 | 💬 **Chat that runs the app** | Add, delete, query and budget from a chat box. Keyword mode today; an optional on-device LLM (llama.rn) is built but **off by default**. Every write is a draft you must confirm |
-| 🧾 **Receipts** | Capture, parse merchant / date / total, review, then save. Turkish, German, Spanish and French receipt keywords |
+| 🧾 **Receipts** | Capture, read on the device (ML Kit / Apple Vision), parse merchant / date / total, review, then save. English, Turkish, German, Spanish and French receipt keywords |
 | 💱 **Multi-currency** | EUR, USD, GBP, NGN, TRY. Each account has one currency; foreign spend stores the amount charged to the account, so balances are exact without rates |
 | 🔁 **Transfers & recurring** | One-row transfers between accounts (cross-currency supported); rules with month-end clamping, lazy catch-up and confirm-or-auto-post |
 | 📈 **Rates, honestly labelled** | ECB-based rates via Frankfurter (opt-in), manual rates (NGN is manual). Totals say *fresh / last known / old / manual* and list currencies with no rate instead of counting them as zero |
-| ☁️ **Accounts & sync** | Optional. Cloudflare Workers + D1 + Better Auth, version-based conflict detection with clock-skew correction. Local mode never touches the network |
+| ☁️ **Accounts & sync** | Optional. Cloudflare Workers + D1 + Better Auth, version-based conflict detection with clock-skew correction. Local mode sends none of your data (on Android, ML Kit sends Google usage metrics, never images or text) |
 | 💾 **Export & backup** | JSON (AES-256-GCM, passphrase) and CSV (injection-safe); import with preview, merge or replace, all-or-nothing |
 | 🌍 **Languages** | English, Türkçe, Deutsch, Español, Français. Language is a per-device setting; number and date formats follow the device |
 | 🌗 **Dark mode** | Follows the system or a per-device Light / Dark choice in Settings. WCAG AA contrast is enforced by tests (ADR-019) |
@@ -73,6 +73,7 @@ design/screens/ the Finny design boards            docs/adr/      decisions and 
 - **Server** derives the user from the session, never from the payload; per-table validators reject unknown columns; batch and body caps; generic error messages.
 - **Backups** are encrypted with a passphrase (scrypt N=2¹⁵ + AES-256-GCM, authenticated header); plain exports require an explicit warning; PIN hash, DB key and tokens are never exported.
 - **Chat / LLM:** the model only *proposes*; writes always need Confirm; nothing you type leaves the device.
+- **OCR** runs on the device. ML Kit (Android) [sends Google performance and usage metrics](https://developers.google.com/ml-kit/terms), never the image or text; disclose this in the Play data safety form.
 - **Analytics** is consent-gated, off by default, with an event allowlist (no amounts, merchants or notes).
 
 Details and open items: [`docs/security-notes.md`](docs/security-notes.md), [`docs/server.md`](docs/server.md).
@@ -129,7 +130,7 @@ Point the app at it with `EXPO_PUBLIC_SYNC_URL`. Without it the app is fully loc
 
 ## 🧪 Honest status
 
-Logic is covered by ~790 automated tests (all passing at the last run), and the Android release bundle exports cleanly (`expo export`). `expo lint` has not been run (it needs network access). **Nothing has been run on a physical device**, so treat the following as unverified until it has.
+Logic is covered by ~950 automated tests (all passing at the last run), and the Android release bundle exports cleanly (`expo export`). `expo lint` has not been run (it needs network access). **Nothing has been run on a physical device**, so treat the following as unverified until it has.
 
 | Area | State |
 |---|---|
@@ -137,7 +138,7 @@ Logic is covered by ~790 automated tests (all passing at the last run), and the 
 | UI screens | ⚠️ Built and type-checked; never rendered on a device |
 | Sync server | ⚠️ Passes tests and runs on local D1; **not deployed**; **no sign-up method enabled yet** |
 | Local LLM | ⚠️ Plumbing and spike harness built; **spike not run**, model catalog empty, feature off |
-| Native OCR | ⏳ Stub only (ADR-002 spike pending); parser tested on synthetic receipts |
+| Native OCR | ⚠️ `modules/finny-ocr` written but **never compiled or run**; the ADR-002 benchmark on real receipts is still to do; parser tested on synthetic receipts |
 | Payments, receipt-image sync, chat sync/E2EE, wallet capture | ⏳ Not built |
 
 Open decisions are listed in [`docs/adr/implementation-status.md`](docs/adr/implementation-status.md).

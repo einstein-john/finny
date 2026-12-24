@@ -8,8 +8,8 @@ automated tests that were run. Nothing has been run on a physical device.
 |---|---|---|
 | 000 | Data models, ERD | Implemented (schema v1 + v2). No Drizzle: a small synchronous `SqlDb` port with expo-sqlite and better-sqlite3 adapters |
 | 001 | Phase 0 foundations | Implemented |
-| 002 | OCR spike | Stub `OcrEngine` only. **Native OCR not built; spike not run** |
-| 003 | Receipt parsing | Heuristic parser + 24 synthetic fixtures. Not tested on real receipts |
+| 002 | OCR spike | Native engine written (`modules/finny-ocr`: ML Kit + Apple Vision, row reconstruction). **Never compiled or run; benchmark not run**; no document scanner/perspective correction |
+| 003 | Receipt parsing | Heuristic parser, en/tr/de/es/fr keywords, synthetic fixtures. Not tested on real receipts |
 | 004 | Budget UI | Implemented, following `design/screens` where a board exists |
 | 005 | Chat, keyword mode | Implemented (pure engine, confirm before every write) |
 | 006 | Chat, local LLM | Plumbing on llama.rn: engine, validator, model manager, spike harness. **Feature OFF by default. Device spike NOT run. Model catalog empty** |

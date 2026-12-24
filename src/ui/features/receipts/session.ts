@@ -1,7 +1,9 @@
-import type { ReceiptDraft } from '../../../contracts/receipts';
-import type { OcrEngine } from '../../../contracts/receipts';
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
+import type { OcrEngine, ReceiptDraft } from '../../../contracts/receipts';
 import { uuidv4 } from '../../../domain/ids';
 import { createHeuristicParser } from '../../../receipts/heuristicParser';
+import { createNativeOcrEngine, type NativeOcrModule } from '../../../receipts/nativeOcrEngine';
 import { createStubOcrEngine } from '../../../receipts/stubOcrEngine';
 import { track } from '../shared/deps';
 
@@ -23,12 +25,17 @@ export const getReceiptSession = (): ReceiptSession | null => current;
 export const clearReceiptSession = (): void => { current = null; };
 
 /**
- * The native engines (Apple Vision / ML Kit, ADR-002) need a development build and are not built yet,
- * so this is the stub engine returning no lines: the user is sent down the manual-entry path.
+ * Apple Vision / ML Kit through the local `FinnyOcr` module (ADR-002). Builds without it (Expo Go, web) get the
+ * stub engine, which returns no lines and sends the user down the manual-entry path.
  */
 export function getOcrEngine(): OcrEngine {
-  return createStubOcrEngine([]);
+  const native = requireOptionalNativeModule<NativeOcrModule>('FinnyOcr');
+  if (!native) return createStubOcrEngine([]);
+  return createNativeOcrEngine(native, Platform.OS === 'ios' ? 'apple_vision' : 'ml_kit');
 }
+
+/** Decides day/month order for dates such as 03/04/2026. */
+const deviceLocale = (): string => Intl.DateTimeFormat().resolvedOptions().locale || 'en-US';
 
 export function emptyDraft(currency: string): ReceiptDraft {
   return { merchant: null, date: null, totalMinor: null, currency, items: [], confidence: { merchant: 0, date: 0, total: 0 } };
@@ -42,7 +49,7 @@ export async function startReceiptSession(imageUri: string | null, currency: str
     try {
       const ocr = await engine.recognize(imageUri);
       if (ocr.lines.length > 0) {
-        const draft = createHeuristicParser().parse(ocr, { locale: 'en-US', defaultCurrency: currency, today });
+        const draft = createHeuristicParser().parse(ocr, { locale: deviceLocale(), defaultCurrency: currency, today });
         session = { ...session, draft, fromOcr: true };
         track('receipt_parse_succeeded');
       } else {

@@ -11,6 +11,7 @@ const receipts = {
   'receipts.review.photo.a11y': 'Fiş fotoğrafını görüntüle',
   'receipts.review.manualNotice.title': 'Ayrıntıları kendin gir',
   'receipts.review.manualNotice.unreadable': 'Finny bu fotoğraftaki yazıyı okuyamadı. Fişleri bu cihazda okumak için, bu sürümde henüz bulunmayan bir geliştirme sürümü gerekiyor.',
+  'receipts.review.manualNotice.noText': 'Finny bu fotoğrafta yazı bulamadı. Fişin tamamının net ve iyi aydınlatılmış bir fotoğrafını deneyin ya da bilgileri kendiniz girin.',
   'receipts.review.manualNotice.noPhoto': 'Hiçbir fotoğraf okunmadı. Fiş ayrıntılarını aşağıya doldur.',
   'receipts.field.merchant': 'İşyeri',
   'receipts.field.optional': 'İsteğe bağlı',
