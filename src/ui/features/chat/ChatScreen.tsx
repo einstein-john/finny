@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ChatContext, ChatDecision, ToolCall } from '../../../contracts/chat';
 import type { Transaction } from '../../../contracts/services';
@@ -75,6 +75,11 @@ export function ChatScreen() {
   const push = useCallback((...m: Msg[]) => {
     setMessages((prev) => [...prev, ...m]);
     setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+  }, []);
+  // Keep the latest message in view when the keyboard shrinks the list.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => list.current?.scrollToEnd({ animated: true }));
+    return () => sub.remove();
   }, []);
   const patch = useCallback((id: string, p: Partial<Draft>) => {
     setMessages((prev) => prev.map((m) => (m.id === id && m.role === 'draft' ? { ...m, ...p } : m)));
@@ -255,7 +260,7 @@ export function ChatScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border }}>
           <TextInput
             accessibilityLabel={t('chat.input.a11y')} placeholder={t('chat.input.placeholder', { example: EXAMPLE_PHRASES[0] })} placeholderTextColor={colors.textMuted} keyboardAppearance={scheme}
-            value={input} onChangeText={setInput} onSubmitEditing={() => submit(input)} returnKeyType="send"
+            value={input} onChangeText={setInput} onSubmitEditing={() => submit(input)} returnKeyType="send" submitBehavior="submit"
             style={{ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.fieldBorder, paddingHorizontal: 16, fontSize: 16, color: colors.ink, fontFamily: fonts.body }}
           />
           <Pressable

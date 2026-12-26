@@ -3,7 +3,9 @@ import { t } from '../../../i18n';
 
 /** Plain decimal text -> minor units, or an error message (in the current UI language). Never goes through floats. */
 export function parseAmountInput(text: string, currency: string): { minor: number } | { error: string } {
-  const trimmed = text.trim();
+  // Many Android decimal keyboards type a comma. Only an unambiguous one (1-2 digits after it) is read as the
+  // decimal point; "1,234" stays invalid rather than being silently read as 1.234 or 1234.
+  const trimmed = text.trim().replace(/^(\d+),(\d{1,2})$/, '$1.$2');
   if (!trimmed) return { error: t('transactions.amount.required') };
   try {
     const minor = parseMinor(trimmed, currency);

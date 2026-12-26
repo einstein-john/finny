@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Keyboard, KeyboardAvoidingView, Platform, ScrollView, TextInput, View,
+  Keyboard, Platform, ScrollView, TextInput, View,
   type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type StyleProp, type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { KEYBOARD_AVOID_BEHAVIOR, keyboardVerticalOffset, scrollTargetToReveal } from './keyboard';
 
 /** True while the on-screen keyboard is open. Used to drop the bottom safe-area inset above the keyboard. */
@@ -33,8 +34,9 @@ export interface KeyboardAvoiderProps {
 }
 
 /**
- * The ONE keyboard-avoiding container. KeyboardAvoidingView with behavior 'padding' on BOTH platforms: Android is
- * edge-to-edge in SDK 58, so the window no longer resizes and the old iOS-only setup did nothing there.
+ * The ONE keyboard-avoiding container. Uses react-native-keyboard-controller's KeyboardAvoidingView with behavior
+ * 'padding' on BOTH platforms: Android is edge-to-edge in SDK 58, so the window does not resize, and React Native's
+ * own component is unreliable there (notably inside Modals). Needs <KeyboardProvider> at the root.
  * Inside a Modal it must be rendered INSIDE the Modal (a Modal is a separate window).
  */
 export function KeyboardAvoider({ children, style, contentStyle, measureOffset = true, enabled = true }: KeyboardAvoiderProps) {

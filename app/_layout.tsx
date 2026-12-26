@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk';
@@ -71,12 +72,14 @@ export default function RootLayout() {
   // A font failure must not brick the app: fall back to system fonts.
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: brandColors.deep }} />;
   return (
-    <SafeAreaProvider>
-      {/* Bootstrap screens (before the stored preference exists) follow the OS scheme. */}
-      <StatusBar style="auto" />
-      <AppBootstrap>
-        <ThemedShell />
-      </AppBootstrap>
-    </SafeAreaProvider>
+    <KeyboardProvider>
+      <SafeAreaProvider>
+        {/* Bootstrap screens (before the stored preference exists) follow the OS scheme. */}
+        <StatusBar style="auto" />
+        <AppBootstrap>
+          <ThemedShell />
+        </AppBootstrap>
+      </SafeAreaProvider>
+    </KeyboardProvider>
   );
 }
