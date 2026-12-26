@@ -17,6 +17,8 @@ PASSKEY_RP_ID = "localhost"
 PASSKEY_RP_NAME = "Finny"
 PASSKEY_ORIGINS = "http://localhost:8787"
 TRUSTED_ORIGINS = "finny://"
+# Sender of sign-in codes. resend.dev only delivers to your own Resend account address; verify a domain for real users.
+EMAIL_FROM = "Finny <onboarding@resend.dev>"
 
 # Daily retention purge (idempotency 14d, conflict log + notices 30d).
 [triggers]
@@ -35,6 +37,7 @@ PASSKEY_RP_ID = "REPLACE_ME"                   # REPLACE_ME: registrable domain 
 PASSKEY_RP_NAME = "Finny"
 PASSKEY_ORIGINS = "https://REPLACE_ME"         # REPLACE_ME: comma-separated https origins of the web/app host
 TRUSTED_ORIGINS = "finny://"
+EMAIL_FROM = "Finny <signin@REPLACE_ME>"       # REPLACE_ME: an address on a domain verified with Resend
 [env.production.triggers]
 crons = ["17 3 * * *"]
 

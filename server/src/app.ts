@@ -4,7 +4,7 @@
  * D1 or Better Auth (see worker.ts for the production wiring).
  *
  * Routes:
- *   ALL  /api/auth/*        Better Auth (sign-in, sessions, passkeys)
+ *   ALL  /api/auth/*        Better Auth (emailed code sign-in, sessions, passkeys)
  *   POST /v1/sync/handshake -> HandshakeResponse   (optional header X-Device-Id registers the device)
  *   POST /v1/sync/push      -> PushResponse        (body: PushRequest)
  *   POST /v1/sync/pull      -> PullResponse        (body: PullRequest; header X-Device-Id REQUIRED for notices)
@@ -20,7 +20,7 @@ export interface AppDeps<E> {
   /** Resolves the session from request headers to a user id. Null = not signed in. Never reads the body. */
   resolveUserId(headers: Headers, env: E): Promise<string | null>;
   /** Better Auth's fetch handler for /api/auth/*. */
-  authHandler(req: Request, env: E): Promise<Response>;
+  authHandler(req: Request, env: E, waitUntil: (task: Promise<unknown>) => void): Promise<Response>;
   storeFor(env: E): SyncStore;
   now?: () => number;
   /** Error sink; receives the error object only, never request bodies or tokens. */
@@ -34,7 +34,13 @@ export function createApp<E extends object>(deps: AppDeps<E>) {
   const app = new Hono<{ Bindings: E; Variables: Vars }>();
   const log = deps.logError ?? ((e: unknown) => console.error('sync: internal error', e instanceof Error ? e.name : 'unknown'));
 
-  app.on(['GET', 'POST'], '/api/auth/*', (c) => deps.authHandler(c.req.raw, c.env));
+  app.on(['GET', 'POST'], '/api/auth/*', (c) => deps.authHandler(c.req.raw, c.env, (task) => {
+    try {
+      c.executionCtx.waitUntil(task);
+    } catch {
+      void task; // no execution context outside Workers
+    }
+  }));
 
   app.use('/v1/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');

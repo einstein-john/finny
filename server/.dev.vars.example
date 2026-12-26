@@ -1,3 +1,7 @@
 # Copy to .dev.vars for `wrangler dev` (never commit .dev.vars). Production: `wrangler secret put BETTER_AUTH_SECRET`.
 # Generate with: openssl rand -base64 32
 BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+# Sign-in codes: either print them to the `wrangler dev` console (localhost only) ...
+EMAIL_DEV_LOG=true
+# ... or send real email through Resend (takes priority). Production: `wrangler secret put RESEND_API_KEY --env production`.
+# RESEND_API_KEY=

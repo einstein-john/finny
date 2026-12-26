@@ -13,6 +13,7 @@ import { createSecureTokenStore } from '../../sync/secureTokenStore';
 import { createExpoSecureStore } from '../../security/expoSecureStore';
 import { PIN_ATTEMPTS_KEY, PIN_RECORD_KEY } from '../../security/pinService';
 import { createServices } from '../../services';
+import { createEmailCodeClient, type AuthClient } from '../features/account/authClient';
 import { createConnectivity, type Connectivity } from './connectivity';
 import { createLlmController, type LlmController } from './llmController';
 import type { Security } from './SecurityProvider';
@@ -23,6 +24,8 @@ const DB_NAME = 'finny.db';
 export interface AppRuntime {
   backup: BackupService;
   sync: SyncRuntime;
+  /** Sign-in against the sync server; unavailable when this build has none. */
+  auth: AuthClient;
   llm: LlmController;
   connectivity: Connectivity;
   /** Creates the default categories and cash account if the database has none. Idempotent. */
@@ -56,6 +59,7 @@ export async function bootstrapApp(): Promise<BootstrapResult> {
     db, tokenStore: createSecureTokenStore(), connectivity,
     baseUrl: process.env.EXPO_PUBLIC_SYNC_URL, allowInsecureLocalhost: __DEV__,
   });
+  const auth = createEmailCodeClient({ baseUrl: process.env.EXPO_PUBLIC_SYNC_URL, allowInsecureLocalhost: __DEV__ });
   // ADR-007: merge does not de-duplicate seeded defaults, so a device that is signed in but has not made the
   // enable-sync decision (reinstall) must not be seeded yet. ensureDefaults() runs after that decision.
   const ensureDefaults = () => seedIfEmpty(db);
@@ -64,7 +68,7 @@ export async function bootstrapApp(): Promise<BootstrapResult> {
   const backup = createBackupService({ db, randomBytes: secureRandomBytes, appVersion: Constants.expoConfig?.version ?? '1.0.0' });
   const llm = createLlmController({ db, settings: services.settings, connectivity });
   const runtime: AppRuntime = {
-    backup, sync, llm, connectivity, ensureDefaults,
+    backup, sync, auth, llm, connectivity, ensureDefaults,
     dispose: async () => { sync.dispose(); await llm.dispose(); connectivity.dispose(); },
   };
 

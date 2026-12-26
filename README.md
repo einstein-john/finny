@@ -113,7 +113,7 @@ The app/bundle id in `app.json` is the placeholder `com.einsteinjohn.finny`: cha
 
 ```bash
 cd server && npm install
-cp .dev.vars.example .dev.vars   # set a long random BETTER_AUTH_SECRET
+cp .dev.vars.example .dev.vars   # set a long random BETTER_AUTH_SECRET; sign-in codes print to the console
 npx wrangler dev                 # local D1; see docs/server.md for deploy
 ```
 
@@ -136,7 +136,7 @@ Logic is covered by ~950 automated tests (all passing at the last run), and the 
 |---|---|
 | Data layer, money, sync rules, backup, recurring | ✅ Built and unit-tested |
 | UI screens | ⚠️ Built and type-checked; never rendered on a device |
-| Sync server | ⚠️ Passes tests and runs on local D1; **not deployed**; **no sign-up method enabled yet** |
+| Sync server | ⚠️ Passes tests and runs on local D1; **not deployed**; sign-in by emailed code (real email delivery not yet tried) |
 | Local LLM | ⚠️ Plumbing and spike harness built; **spike not run**, model catalog empty, feature off |
 | Native OCR | ⚠️ `modules/finny-ocr` written but **never compiled or run**; the ADR-002 benchmark on real receipts is still to do; parser tested on synthetic receipts |
 | Payments, receipt-image sync, chat sync/E2EE, wallet capture | ⏳ Not built |

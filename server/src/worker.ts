@@ -8,12 +8,13 @@ import { ConfigError, findConfigProblems } from './config';
 import { createAuth, type AuthEnv } from './auth';
 import { D1SyncStore } from './adapters/d1Store';
 import { SyncEngine } from './core/syncEngine';
+import { OTP_SEND_LIMIT, PURGE_OTP_LIMIT_SQL } from './otpLimit';
 
 export type Env = AuthEnv;
 
 const app = createApp<Env>({
   storeFor: (env) => new D1SyncStore(env.DB),
-  authHandler: (req, env) => createAuth(env).handler(req),
+  authHandler: (req, env, waitUntil) => createAuth(env, waitUntil).handler(req),
   resolveUserId: async (headers, env) => {
     const session = await createAuth(env).api.getSession({ headers });
     return session?.user.id ?? null;
@@ -33,5 +34,6 @@ export default {
   /** Cron (wrangler.toml [triggers]): retention purge for idempotency keys, conflict log, notices. */
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(new SyncEngine(new D1SyncStore(env.DB)).purge());
+    ctx.waitUntil(env.DB.prepare(PURGE_OTP_LIMIT_SQL).bind(Date.now() - OTP_SEND_LIMIT.windowMs).run());
   },
 };

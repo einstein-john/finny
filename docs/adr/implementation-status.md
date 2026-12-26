@@ -13,7 +13,7 @@ automated tests that were run. Nothing has been run on a physical device.
 | 004 | Budget UI | Implemented, following `design/screens` where a board exists |
 | 005 | Chat, keyword mode | Implemented (pure engine, confirm before every write) |
 | 006 | Chat, local LLM | Plumbing on llama.rn: engine, validator, model manager, spike harness. **Feature OFF by default. Device spike NOT run. Model catalog empty** |
-| 007 | Accounts and sync | Client + Cloudflare Workers/D1/Better Auth server built and tested locally. **Not deployed. No sign-up method enabled (open decision)** |
+| 007 | Accounts and sync | Client + Cloudflare Workers/D1/Better Auth server built and tested locally. Sign-in by emailed one-time code (2026-12-26). **Not deployed; real email delivery not tried** |
 | 008 | Payments | Entitlement stub only. No billing |
 | 009 | Phase 7 polish | Partial (i18n, accessibility labels). No store assets |
 | 010 | Enum registry | Implemented in simplified form (no `enum_values` table) |
@@ -34,7 +34,6 @@ automated tests that were run. Nothing has been run on a physical device.
 - Backups exclude receipt images and chat history, and secrets (PIN hash, DB key, tokens).
 
 ## Open decisions
-1. Sign-up/recovery method for accounts (email code, magic link, email + password, all need an email sender).
-2. `replace_account` and account deletion (need new server endpoints).
-3. Real LLM model entry (verified https URL, sha256, license) after the device spike.
-4. Receipt image sync and chat E2EE (ADR-013, ADR-018).
+1. `replace_account` and account deletion (need new server endpoints).
+2. Real LLM model entry (verified https URL, sha256, license) after the device spike.
+3. Receipt image sync and chat E2EE (ADR-013, ADR-018).

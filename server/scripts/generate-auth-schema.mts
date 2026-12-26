@@ -18,6 +18,8 @@ const options = authOptions(
     PASSKEY_RP_NAME: 'Finny',
     PASSKEY_ORIGINS: 'http://localhost:8787',
     TRUSTED_ORIGINS: 'finny://',
+    EMAIL_FROM: 'schema@localhost',
+    EMAIL_DEV_LOG: 'true',
   },
   new Database(':memory:'),
 );

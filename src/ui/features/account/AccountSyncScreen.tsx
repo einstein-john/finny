@@ -6,7 +6,7 @@ import { useT } from '../../../i18n/react';
 import type { MessageKey } from '../../../i18n';
 import { useRuntime } from '../../providers';
 import { notifyDataChanged } from '../shared/refresh';
-import { stubAuthClient, type AuthClient } from './authClient';
+import { EmailSignIn } from './EmailSignIn';
 import { formatDateTime } from './dateTime';
 import { clockWarningOf, errorCodes, syncHeadline, type SyncHeadline } from './syncStatus';
 import { useSyncStatus } from './useSyncStatus';
@@ -19,11 +19,10 @@ const HEADLINE_KEY: Record<SyncHeadline, MessageKey> = {
   error: 'account.headline.error', pending: 'account.headline.pending', up_to_date: 'account.headline.upToDate',
 };
 
-/** AuthClient is injectable so the screen can be wired to the real client once a sign-in method exists. */
-export function AccountSyncScreen({ authClient = stubAuthClient }: { authClient?: AuthClient }) {
+export function AccountSyncScreen() {
   const t = useT();
   const router = useRouter();
-  const { sync, ensureDefaults } = useRuntime();
+  const { sync, ensureDefaults, auth } = useRuntime();
   const { status, refresh } = useSyncStatus();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
@@ -51,15 +50,12 @@ export function AccountSyncScreen({ authClient = stubAuthClient }: { authClient?
     else setError('account.error.enable');
   });
 
-  const signIn = () => guard(async () => {
-    const r = await authClient.signIn();
-    if (r.status === 'signed_in') {
-      await sync.manager.onSignedIn(r.token);
-      await sync.afterAccountChange();
-      await startEnable();
-    } else if (r.status === 'not_available') setNote('account.note.notAvailable');
-    else if (r.status === 'error') setError('account.error.signIn');
-  });
+  const onSignedIn = async (token: string) => {
+    await sync.manager.onSignedIn(token);
+    await sync.afterAccountChange();
+    await refresh();
+    await startEnable();
+  };
 
   const restore = () => guard(async () => {
     const r = await sync.manager.restoreFromAccount();
@@ -95,16 +91,21 @@ export function AccountSyncScreen({ authClient = stubAuthClient }: { authClient?
           <Card padded style={{ gap: 6 }}>
             <AppText variant="heading" accessibilityRole="header">{t(HEADLINE_KEY[headline as SyncHeadline])}</AppText>
             {headline === 'not_configured' || headline === 'signed_out' ? (
-              <AppText tone="muted">{t('account.unavailable.body')}</AppText>
+              <AppText tone="muted">{t(auth.isAvailable() ? 'account.signedOut.body' : 'account.unavailable.body')}</AppText>
             ) : null}
             {headline === 'not_enabled' ? <AppText tone="muted">{t('account.enable.body')}</AppText> : null}
           </Card>
 
           {!status.signedIn ? (
             <>
-              <AppText variant="bodyStrong" accessibilityRole="alert">{t('account.unavailable.title')}</AppText>
-              <AppText tone="muted">{t('account.localOnly')}</AppText>
-              {authClient.isAvailable() ? <Button label={t('account.signIn')} onPress={signIn} loading={busy} /> : null}
+              {auth.isAvailable() ? (
+                <EmailSignIn authClient={auth} onSignedIn={onSignedIn} />
+              ) : (
+                <>
+                  <AppText variant="bodyStrong" accessibilityRole="alert">{t('account.unavailable.title')}</AppText>
+                  <AppText tone="muted">{t('account.localOnly')}</AppText>
+                </>
+              )}
             </>
           ) : null}
 
